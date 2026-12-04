@@ -166,7 +166,7 @@
       "charged": true,
       "summary": "Google Ads search volume for up to 1000 keywords",
       "estimate": {
-        "base_usd": 0.05,
+        "base_usd": 0.09,
         "depth_unit": null,
         "item_usd": 0,
         "note": "Baseline estimate only; verify current pricing and request options."
@@ -338,9 +338,9 @@
       "charged": true,
       "summary": "Estimated organic traffic for up to 1000 target domains",
       "estimate": {
-        "base_usd": 0.01,
+        "base_usd": 0.012,
         "depth_unit": null,
-        "item_usd": 0.0001,
+        "item_usd": 0.00012,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -356,7 +356,7 @@
       "charged": true,
       "summary": "Google Trends graph for up to five keywords",
       "estimate": {
-        "base_usd": 0.01,
+        "base_usd": 0.011,
         "depth_unit": null,
         "item_usd": 0,
         "note": "Baseline estimate only; verify current pricing and request options."
@@ -377,7 +377,7 @@
       "charged": true,
       "summary": "Google Business Profile information",
       "estimate": {
-        "base_usd": 0.0015,
+        "base_usd": 0.0054,
         "depth_unit": null,
         "item_usd": 0,
         "note": "Baseline estimate only; verify current pricing and request options."
@@ -397,7 +397,7 @@
       "charged": true,
       "summary": "Queue Google Business Profile info collection; returns task id",
       "estimate": {
-        "base_usd": 0.0005,
+        "base_usd": 0.0015,
         "depth_unit": null,
         "item_usd": 0,
         "note": "Baseline estimate only; verify current pricing and request options."
@@ -435,7 +435,7 @@
         "base_usd": 0.00075,
         "depth_unit": 10,
         "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing and request options."
+        "note": "Baseline per-10-reviews rate only; task surcharge (+$0.00075 cid/place_id or +$0.0015 keyword) applies. Verify current pricing and request options."
       }
     },
     {
@@ -498,8 +498,8 @@
       "estimate": {
         "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; $0.10/task + $0.001/row in Live mode. Verify current pricing and request options."
       }
     },
     {
@@ -572,7 +572,7 @@
       "summary": "Google Local Finder (expanded Maps pack) live advanced results.",
       "estimate": {
         "base_usd": 0.002,
-        "depth_unit": null,
+        "depth_unit": 10,
         "item_usd": 0,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
@@ -607,7 +607,7 @@
       "charged": true,
       "summary": "DataForSEO LLM summary of a completed SERP task.",
       "estimate": {
-        "base_usd": 0.003,
+        "base_usd": 0.01,
         "depth_unit": null,
         "item_usd": 0,
         "note": "Baseline estimate only; verify current pricing and request options."
@@ -625,7 +625,7 @@
       "charged": true,
       "summary": "Full-page rendered screenshot of a completed SERP task.",
       "estimate": {
-        "base_usd": 0.002,
+        "base_usd": 0.004,
         "depth_unit": null,
         "item_usd": 0,
         "note": "Baseline estimate only; verify current pricing and request options."
@@ -645,7 +645,7 @@
       "estimate": {
         "base_usd": 0.012,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 0.00012,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -663,7 +663,7 @@
       "estimate": {
         "base_usd": 0.012,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 0.00012,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -681,7 +681,7 @@
       "estimate": {
         "base_usd": 0.012,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 0.00012,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -699,7 +699,7 @@
       "estimate": {
         "base_usd": 0.012,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 0.00012,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -715,9 +715,9 @@
       "charged": true,
       "summary": "AI search volume and trend metrics for keywords across LLM search engines.",
       "estimate": {
-        "base_usd": 0.015,
+        "base_usd": 0.01,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 0.0001,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -735,10 +735,10 @@
       "charged": true,
       "summary": "Top domains cited across LLM mention responses for a query or topic.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; $0.10/task + $0.001/row in Live mode. Verify current pricing and request options."
       }
     },
     {
@@ -755,10 +755,10 @@
       "charged": true,
       "summary": "Top URLs cited across LLM mention responses for a query or topic.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; $0.10/task + $0.001/row in Live mode. Verify current pricing and request options."
       }
     },
     {
@@ -775,10 +775,10 @@
       "charged": true,
       "summary": "Aggregated citation and brand mention metrics across LLM platforms.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; $0.10/task + $0.001/row in Live mode. Verify current pricing and request options."
       }
     },
     {
@@ -865,9 +865,9 @@
       "charged": true,
       "summary": "Referring domains pointing to a target domain or URL.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.024,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 3.6e-05,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -883,9 +883,9 @@
       "charged": true,
       "summary": "Anchor text breakdown for backlinks to a target.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.024,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 3.6e-05,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -901,9 +901,9 @@
       "charged": true,
       "summary": "Individual backlinks pointing to a target domain or URL.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.024,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 3.6e-05,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -1187,7 +1187,7 @@
       "charged": true,
       "summary": "Queue ChatGPT LLM Responses task (Standard method; model token charges apply).",
       "estimate": {
-        "base_usd": 0.01,
+        "base_usd": 0.0102,
         "depth_unit": null,
         "item_usd": 0,
         "note": "Baseline estimate only; Standard queue advance/model token pricing applies. Verify current pricing."
@@ -1218,7 +1218,7 @@
       "charged": true,
       "summary": "Queue Claude LLM Responses task (Standard method; model token charges apply).",
       "estimate": {
-        "base_usd": 0.01,
+        "base_usd": 0.0102,
         "depth_unit": null,
         "item_usd": 0,
         "note": "Baseline estimate only; Standard queue advance/model token pricing applies. Verify current pricing."
@@ -1249,7 +1249,7 @@
       "charged": true,
       "summary": "Queue Gemini LLM Responses task (Standard method; model token charges apply).",
       "estimate": {
-        "base_usd": 0.01,
+        "base_usd": 0.0102,
         "depth_unit": null,
         "item_usd": 0,
         "note": "Baseline estimate only; Standard queue advance/model token pricing applies. Verify current pricing."
@@ -1334,10 +1334,10 @@
       "charged": true,
       "summary": "Simplified aggregated LLM mention metrics for target keywords, domains, or URLs.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing (including _lite and per-row charges) and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; _lite uses the same $0.10/task + $0.001/row pricing as standard LLM Mentions. Verify current pricing and request options."
       }
     },
     {
@@ -1354,10 +1354,10 @@
       "charged": true,
       "summary": "Aggregated LLM mention metrics grouped by custom keys across multiple targets.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; $0.10/task + $0.001/row in Live mode. Verify current pricing and request options."
       }
     },
     {
@@ -1374,10 +1374,10 @@
       "charged": true,
       "summary": "Simplified top domains cited across LLM mention responses.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing (including _lite and per-row charges) and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; _lite uses the same $0.10/task + $0.001/row pricing as standard LLM Mentions. Verify current pricing and request options."
       }
     },
     {
@@ -1394,10 +1394,10 @@
       "charged": true,
       "summary": "Simplified top URLs cited across LLM mention responses.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing (including _lite and per-row charges) and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; _lite uses the same $0.10/task + $0.001/row pricing as standard LLM Mentions. Verify current pricing and request options."
       }
     },
     {
@@ -1414,10 +1414,10 @@
       "charged": true,
       "summary": "Top brands cited across LLM mention responses for a target.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; $0.10/task + $0.001/row in Live mode. Verify current pricing and request options."
       }
     },
     {
@@ -1434,10 +1434,10 @@
       "charged": true,
       "summary": "Simplified top brands cited across LLM mention responses.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing (including _lite and per-row charges) and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; _lite uses the same $0.10/task + $0.001/row pricing as standard LLM Mentions. Verify current pricing and request options."
       }
     },
     {
@@ -1454,10 +1454,10 @@
       "charged": true,
       "summary": "Top brand categories cited across LLM mention responses for a target.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; $0.10/task + $0.001/row in Live mode. Verify current pricing and request options."
       }
     },
     {
@@ -1474,10 +1474,10 @@
       "charged": true,
       "summary": "Simplified top brand categories cited across LLM mention responses.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing (including _lite and per-row charges) and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; _lite uses the same $0.10/task + $0.001/row pricing as standard LLM Mentions. Verify current pricing and request options."
       }
     },
     {
@@ -1492,10 +1492,10 @@
       "charged": true,
       "summary": "Month-by-month historical LLM mentions and AI search volume for a target.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; $0.10/task + $0.001/row in Live mode. Verify current pricing and request options."
       }
     },
     {
@@ -1510,10 +1510,10 @@
       "charged": true,
       "summary": "Difference in LLM mentions and AI search volume between two dates.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; $0.10/task + $0.001/row in Live mode. Verify current pricing and request options."
       }
     },
     {
@@ -1528,10 +1528,10 @@
       "charged": true,
       "summary": "New and lost LLM mentions and AI search volume across a date range.",
       "estimate": {
-        "base_usd": 0.02,
+        "base_usd": 0.1,
         "depth_unit": null,
-        "item_usd": 0,
-        "note": "Baseline estimate only; verify current pricing and request options."
+        "item_usd": 0.001,
+        "note": "Baseline estimate only; $0.10/task + $0.001/row in Live mode. Verify current pricing and request options."
       }
     },
     {
@@ -1548,7 +1548,7 @@
       "charged": true,
       "summary": "Technologies, metadata, and contact signals detected on a target domain.",
       "estimate": {
-        "base_usd": 0.01,
+        "base_usd": 0.012,
         "depth_unit": null,
         "item_usd": 0,
         "note": "Baseline estimate only; verify current pricing and request options."
@@ -1566,9 +1566,9 @@
       "charged": true,
       "summary": "Domains using specified technologies, technology groups, or categories.",
       "estimate": {
-        "base_usd": 0.01,
+        "base_usd": 0.012,
         "depth_unit": null,
-        "item_usd": 0.0001,
+        "item_usd": 0.0012,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -1584,9 +1584,9 @@
       "charged": true,
       "summary": "Domains matching specified HTML terms on their homepages.",
       "estimate": {
-        "base_usd": 0.01,
+        "base_usd": 0.012,
         "depth_unit": null,
-        "item_usd": 0.0001,
+        "item_usd": 0.0012,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -1602,9 +1602,9 @@
       "charged": true,
       "summary": "Co-occurring technologies used alongside specified technologies, groups, or categories.",
       "estimate": {
-        "base_usd": 0.01,
+        "base_usd": 0.012,
         "depth_unit": null,
-        "item_usd": 0.0001,
+        "item_usd": 0.0012,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -1620,9 +1620,9 @@
       "charged": true,
       "summary": "Domain counts by country and language for specified technologies or categories.",
       "estimate": {
-        "base_usd": 0.01,
+        "base_usd": 0.012,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 0.0012,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -1638,9 +1638,9 @@
       "charged": true,
       "summary": "Historical domain counts across countries and languages for a technology.",
       "estimate": {
-        "base_usd": 0.01,
+        "base_usd": 0.012,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 0.0012,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -1760,7 +1760,7 @@
       "estimate": {
         "base_usd": 0.024,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 3.6e-05,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     },
@@ -1780,7 +1780,7 @@
       "estimate": {
         "base_usd": 0.024,
         "depth_unit": null,
-        "item_usd": 0,
+        "item_usd": 3.6e-05,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
     }

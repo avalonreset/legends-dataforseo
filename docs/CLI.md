@@ -83,14 +83,14 @@ status; polling and retry decisions belong to the caller.
 | `--execute` | Send this request; absent means preview. |
 | `--estimated-cost-usd` | Reviewed estimate for the entire request. Required for paid POST execution. Google organic SERP calls floor this against the task depth, mandatory `resolve_poisoned_results` page, and any 5x search-operator surcharge (`site:`, `inurl:`, `intitle:`, `filetype:`, etc.). |
 | `--max-cost-usd` | Local estimate ceiling, not a provider billing cap. Required for paid POST execution. |
-| `--timeout` | Request timeout in seconds; default 300 on SERP paths (resolved pulls can take 66 s+), 180 on AI Optimization paths (up to 120 s execution time), 90 elsewhere. |
+| `--timeout` | Per-HTTP-request timeout in seconds; default 300 on SERP paths (resolved pulls can take 66 s+), 180 on AI Optimization paths (up to 120 s execution time), 90 elsewhere. In `serp`, this applies per HTTP request across transient retries, poison re-pulls, and Firecrawl consensus (not an aggregate wall-clock cap). |
 | `--mode` | Output mode for `ai-mode` and `llm-scraper`: `advanced` (structured JSON) or `html` (raw HTML page). |
 | `--provider` | Target AI platform for `llm-scraper` (`chatgpt`, `gemini`) or `llm-responses` (`chatgpt`, `claude`, `gemini`, `perplexity`). |
 | `--model-name` | Required provider model identifier for `llm-responses` (inspect free `llm-models-*` routes). |
-| `--endpoint` | Sub-endpoint selector for `llm-mentions` (15 lanes, default `target-metrics-lite`) or `content-analysis` (6 lanes, default `summary`). |
+| `--endpoint` | Sub-endpoint selector for `llm-mentions` (15 lanes, default `target-metrics-lite`; note flattened `_lite` endpoints carry the exact same `$0.10/task + $0.001/row` pricing as full LLM Mentions) or `content-analysis` (6 lanes, default `summary`). |
 | `--target-type` | Positional target entity type for `llm-mentions` (`keyword`, `domain`, or `url`; default `keyword`). |
 | `--platform` | Optional AI platform filter for `llm-mentions` (`google` or `chat_gpt`; omit for both). |
-| `--force-web-search` | Force live web search on `llm-scraper` (ChatGPT only) or `llm-responses` (ChatGPT/Claude). |
+| `--force-web-search` | Force live web search on `llm-scraper` (ChatGPT only; required when live web citations in `sources` / `search_results` are needed, as ChatGPT may otherwise answer from parametric memory) or `llm-responses` (ChatGPT/Claude). |
 | `--expand-citations` | Expand citation drawers in raw HTML output on `ai-mode --mode html` and `llm-scraper --mode html`. |
 | `--calculate-rectangles` | Include element bounding rectangles on `ai-mode --mode advanced`. |
 | `--web-search` | Enable web search grounding on `llm-responses` (`chatgpt`, `claude`, `gemini`). |
@@ -125,7 +125,7 @@ status; polling and retry decisions belong to the caller.
 | `--resolve-goto-urls` / `--no-resolve-goto-urls` | Force or omit `resolve_goto_urls` on `serp`. Default: sent when `--depth` is 10 or less (page-1 pulls, about 2-3 s), omitted for deeper rank tracking (redirect unwrapping can add about 40 s; domains still come from breadcrumb and `website_name`). |
 | `--labs-fallback` | Optional DataForSEO Labs competitor cross-verification for `serp` within cumulative `--max-cost-usd`. |
 | `--item-limit` | Maximum Lab items (`1..1000`) for `competitors` (default 20), `ranked-keywords` (default 100), and `relevant-pages` (default 100). |
-| `--output` | Save full JSON to a new file reserved before HTTP; print a summary. |
+| `--output` | Save full JSON to a new file reserved at 0 bytes before HTTP (`O_CREAT \| O_EXCL`, refusing existing files, symlinks, and NTFS junctions); print a summary. Clean error exits unlink an empty reservation, whereas a hard process kill (`SIGKILL`/`TerminateProcess`) leaves a 0-byte file that blocks reusing the path until removed. |
 | `--summary` | Display IDs, statuses and costs without result bodies. |
 | `--select` | Select a dotted field; repeat for multiple fields. |
 | `--limit` | Limit lists in a labelled display view, preserving full saved JSON. |

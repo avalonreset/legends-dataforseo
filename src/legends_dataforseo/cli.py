@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import __version__
 from .client import (CONTENT_ANALYSIS_ENDPOINTS, LLM_MENTIONS_ENDPOINTS, MAX_RESPONSE_BYTES,
-                     ApiError, CredentialError, RouteError,
+                     ApiError, CostLimitError, CredentialError, RouteError,
                      _build_ai_mode_task, _build_content_analysis_task,
                      _build_domain_technologies_task, _build_llm_mentions_task,
                      _build_llm_responses_task, _build_llm_scraper_task,
@@ -268,6 +268,8 @@ def main(argv=None) -> int:
         error = {"error": type(exc).__name__, "message": message}
         if isinstance(exc, ApiError):
             error["request_may_have_completed"] = exc.request_may_have_completed
+        if isinstance(exc, CostLimitError) and exc.details:
+            error["details"] = exc.details
         print(json.dumps(error), file=sys.stderr)
         return 2
 

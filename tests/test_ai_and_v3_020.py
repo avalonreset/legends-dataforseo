@@ -54,35 +54,35 @@ V020_ROUTES = {
     "llm-scraper-gemini-task-get": ("ai_optimization", "GET", "/ai_optimization/gemini/llm_scraper/task_get/advanced/{id}", "free", 0.0),
     "llm-scraper-gemini-task-get-html": ("ai_optimization", "GET", "/ai_optimization/gemini/llm_scraper/task_get/html/{id}", "free", 0.0),
     # LLM Responses Standard Queue & Models
-    "llm-responses-chatgpt-task-post": ("ai_optimization", "POST", "/ai_optimization/chat_gpt/llm_responses/task_post", "standard_queue", 0.01),
+    "llm-responses-chatgpt-task-post": ("ai_optimization", "POST", "/ai_optimization/chat_gpt/llm_responses/task_post", "standard_queue", 0.0102),
     "llm-responses-chatgpt-task-get": ("ai_optimization", "GET", "/ai_optimization/chat_gpt/llm_responses/task_get/{id}", "free", 0.0),
-    "llm-responses-claude-task-post": ("ai_optimization", "POST", "/ai_optimization/claude/llm_responses/task_post", "standard_queue", 0.01),
+    "llm-responses-claude-task-post": ("ai_optimization", "POST", "/ai_optimization/claude/llm_responses/task_post", "standard_queue", 0.0102),
     "llm-responses-claude-task-get": ("ai_optimization", "GET", "/ai_optimization/claude/llm_responses/task_get/{id}", "free", 0.0),
-    "llm-responses-gemini-task-post": ("ai_optimization", "POST", "/ai_optimization/gemini/llm_responses/task_post", "standard_queue", 0.01),
+    "llm-responses-gemini-task-post": ("ai_optimization", "POST", "/ai_optimization/gemini/llm_responses/task_post", "standard_queue", 0.0102),
     "llm-responses-gemini-task-get": ("ai_optimization", "GET", "/ai_optimization/gemini/llm_responses/task_get/{id}", "free", 0.0),
     "llm-models-chatgpt": ("ai_optimization", "GET", "/ai_optimization/chat_gpt/llm_responses/models", "free", 0.0),
     "llm-models-claude": ("ai_optimization", "GET", "/ai_optimization/claude/llm_responses/models", "free", 0.0),
     "llm-models-gemini": ("ai_optimization", "GET", "/ai_optimization/gemini/llm_responses/models", "free", 0.0),
     "llm-models-perplexity": ("ai_optimization", "GET", "/ai_optimization/perplexity/llm_responses/models", "free", 0.0),
-    # LLM Mentions Expansion & _lite
-    "llm-mentions-target-metrics-lite": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/target_metrics_lite/live", "live", 0.02),
-    "llm-mentions-multi-target": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/multi_target_metrics/live", "live", 0.02),
-    "llm-mentions-top-domains-lite": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_domains_lite/live", "live", 0.02),
-    "llm-mentions-top-pages-lite": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_pages_lite/live", "live", 0.02),
-    "llm-mentions-top-brands": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_brands/live", "live", 0.02),
-    "llm-mentions-top-brands-lite": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_brands_lite/live", "live", 0.02),
-    "llm-mentions-top-brand-categories": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_brand_categories/live", "live", 0.02),
-    "llm-mentions-top-brand-categories-lite": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_brand_categories_lite/live", "live", 0.02),
-    "llm-mentions-historical": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/historical/live", "live", 0.02),
-    "llm-mentions-timeseries-delta": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/timeseries_delta/live", "live", 0.02),
-    "llm-mentions-timeseries-new-lost": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/timeseries_new_lost/live", "live", 0.02),
+    # LLM Mentions Expansion & _lite (identical $0.10/task + $0.001/row pricing)
+    "llm-mentions-target-metrics-lite": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/target_metrics_lite/live", "live", 0.1),
+    "llm-mentions-multi-target": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/multi_target_metrics/live", "live", 0.1),
+    "llm-mentions-top-domains-lite": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_domains_lite/live", "live", 0.1),
+    "llm-mentions-top-pages-lite": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_pages_lite/live", "live", 0.1),
+    "llm-mentions-top-brands": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_brands/live", "live", 0.1),
+    "llm-mentions-top-brands-lite": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_brands_lite/live", "live", 0.1),
+    "llm-mentions-top-brand-categories": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_brand_categories/live", "live", 0.1),
+    "llm-mentions-top-brand-categories-lite": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/top_mentioned_brand_categories_lite/live", "live", 0.1),
+    "llm-mentions-historical": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/historical/live", "live", 0.1),
+    "llm-mentions-timeseries-delta": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/timeseries_delta/live", "live", 0.1),
+    "llm-mentions-timeseries-new-lost": ("ai_optimization", "POST", "/ai_optimization/llm_mentions/timeseries_new_lost/live", "live", 0.1),
     # Domain Analytics
-    "domain-technologies": ("domain_analytics", "POST", "/domain_analytics/technologies/domain_technologies/live", "live", 0.01),
-    "domains-by-technology": ("domain_analytics", "POST", "/domain_analytics/technologies/domains_by_technology/live", "live", 0.01),
-    "domains-by-html-terms": ("domain_analytics", "POST", "/domain_analytics/technologies/domains_by_html_terms/live", "live", 0.01),
-    "aggregation-technologies": ("domain_analytics", "POST", "/domain_analytics/technologies/aggregation_technologies/live", "live", 0.01),
-    "technologies-summary": ("domain_analytics", "POST", "/domain_analytics/technologies/technologies_summary/live", "live", 0.01),
-    "technology-stats": ("domain_analytics", "POST", "/domain_analytics/technologies/technology_stats/live", "live", 0.01),
+    "domain-technologies": ("domain_analytics", "POST", "/domain_analytics/technologies/domain_technologies/live", "live", 0.012),
+    "domains-by-technology": ("domain_analytics", "POST", "/domain_analytics/technologies/domains_by_technology/live", "live", 0.012),
+    "domains-by-html-terms": ("domain_analytics", "POST", "/domain_analytics/technologies/domains_by_html_terms/live", "live", 0.012),
+    "aggregation-technologies": ("domain_analytics", "POST", "/domain_analytics/technologies/aggregation_technologies/live", "live", 0.012),
+    "technologies-summary": ("domain_analytics", "POST", "/domain_analytics/technologies/technologies_summary/live", "live", 0.012),
+    "technology-stats": ("domain_analytics", "POST", "/domain_analytics/technologies/technology_stats/live", "live", 0.012),
     "whois-overview": ("domain_analytics", "POST", "/domain_analytics/whois/overview/live", "live", 0.12),
     # Content Analysis
     "content-search": ("content_analysis", "POST", "/content_analysis/search/live", "live", 0.024),
@@ -293,7 +293,7 @@ def test_llm_mentions_all_15_endpoints_and_guards(capsys, monkeypatch):
     assert cli.main(["llm-mentions", "https://www.Example.com/about", "--target-type", "domain", "--platform", "chat_gpt", "--dry-run"]) == 0
     lite = json.loads(capsys.readouterr().out)
     assert lite["path"] == "/ai_optimization/llm_mentions/target_metrics_lite/live"
-    assert lite["baseline_cost_usd"] == 0.02
+    assert lite["baseline_cost_usd"] == 0.1
     assert lite["body"] == [{
         "language_code": "en",
         "location_code": 2840,
@@ -339,7 +339,7 @@ def test_domain_tech_content_analysis_and_labs_word_count_filters(capsys, monkey
     assert cli.main(["domain-tech", "https://www.Example.org/pricing", "--dry-run"]) == 0
     dt = json.loads(capsys.readouterr().out)
     assert dt["path"] == "/domain_analytics/technologies/domain_technologies/live"
-    assert dt["baseline_cost_usd"] == 0.01
+    assert dt["baseline_cost_usd"] == 0.012
     assert dt["body"] == [{"target": "example.org"}]
 
     # Content analysis previews (sentiment, phrase-trends, category-trends)
@@ -396,3 +396,55 @@ def test_existing_serp_guards_and_truth_gate_preview_preserved(capsys):
     assert op["operator_cost_multiplier"] == 5
     assert op["operator_baseline_cost_usd"] == 0.02
     assert op["baseline_cost_usd"] == 0.02
+
+
+def test_pricing_calibration_across_llm_mentions_domain_tech_and_content_analysis():
+    from pathlib import Path
+
+    # All 15 llm-mentions routes (including every _lite route) carry $0.10/task + $0.001/row.
+    llm_routes = [r for r in load_routes()["routes"] if r["family"] == "llm-mentions"]
+    assert len(llm_routes) == 15
+    for route in llm_routes:
+        assert route["estimate"]["base_usd"] == 0.1, route["name"]
+        assert route["estimate"]["item_usd"] == 0.001, route["name"]
+        assert estimate_cost(route["name"], items=1)["estimated_cost_usd"] == 0.101, route["name"]
+        assert estimate_cost(route["name"], items=1000)["estimated_cost_usd"] == 1.1, route["name"]
+
+    # Domain Technologies: $0.012 flat on domain-technologies; $0.012 + $0.0012/item on the other 5.
+    assert estimate_cost("domain-technologies", items=100)["estimated_cost_usd"] == 0.012
+    for name in (
+        "domains-by-technology",
+        "domains-by-html-terms",
+        "aggregation-technologies",
+        "technologies-summary",
+        "technology-stats",
+    ):
+        assert estimate_cost(name)["estimated_cost_usd"] == 0.012, name
+        assert estimate_cost(name, items=1000)["estimated_cost_usd"] == 1.212, name
+
+    # Content Analysis: $0.024 flat on summary/sentiment/rating, $0.024 + $0.000036/row on search/trends.
+    for name in ("content-search", "content-phrase-trends", "content-category-trends"):
+        assert estimate_cost(name)["estimated_cost_usd"] == 0.024, name
+        assert estimate_cost(name, items=1000)["estimated_cost_usd"] == 0.06, name
+    for name in ("content-summary", "content-sentiment", "content-rating-distribution"):
+        assert estimate_cost(name)["estimated_cost_usd"] == 0.024, name
+        assert estimate_cost(name, items=1000)["estimated_cost_usd"] == 0.024, name
+
+    # Additional calibrated routes: Backlinks, Labs, SERP, Business, Keywords, AI Keyword Volume.
+    for name in ("referring-domains", "anchors", "backlinks-list"):
+        assert estimate_cost(name, items=1000)["estimated_cost_usd"] == 0.06, name
+    for name in ("bulk-traffic", "keywords-for-site", "historical-serp", "domain-intersection", "subdomains"):
+        assert estimate_cost(name, items=1000)["estimated_cost_usd"] == 0.132, name
+    assert estimate_cost("local-finder", depth=20)["estimated_cost_usd"] == 0.004
+    assert estimate_cost("serp-ai-summary")["estimated_cost_usd"] == 0.01
+    assert estimate_cost("serp-screenshot")["estimated_cost_usd"] == 0.004
+    assert estimate_cost("business")["estimated_cost_usd"] == 0.0054
+    assert estimate_cost("business-task-post")["estimated_cost_usd"] == 0.0015
+    assert estimate_cost("volume")["estimated_cost_usd"] == 0.09
+    assert estimate_cost("trends")["estimated_cost_usd"] == 0.011
+    assert estimate_cost("ai-keyword-volume", items=1000)["estimated_cost_usd"] == 0.11
+
+    # README must not describe _lite as "credit-smart".
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    assert "credit-smart" not in readme.lower()
+    assert "flattened `_lite`" in readme

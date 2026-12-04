@@ -27,8 +27,21 @@ MAX_ERROR_BYTES = 4 * 1024 * 1024
 _MACOS_SYSTEM_SYMLINKS = {Path("/var"), Path("/tmp"), Path("/etc")}
 
 
+_REPARSE_TAG_NAME_SURROGATE = 0x20000000  # WinNT IsReparseTagNameSurrogate
+_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
+
+
+def _is_name_surrogate_reparse(st: Any) -> bool:
+    """True for NTFS junctions/symlinks; allows non-surrogate cloud placeholders (e.g. OneDrive 0x9000001A)."""
+    tag = getattr(st, "st_reparse_tag", 0) or 0
+    if tag & _REPARSE_TAG_NAME_SURROGATE:
+        return True
+    attrs = getattr(st, "st_file_attributes", 0) or 0
+    return tag == 0 and bool(attrs & _FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def _safe_local_path(value: Path | str) -> Path:
-    """Refuse symlinks and Windows junctions across target and non-system ancestors."""
+    """Refuse symlinks and Windows name-surrogate junctions across target and non-system ancestors."""
     path = Path(value).expanduser().absolute()
     for idx, part in enumerate((path, *path.parents)):
         if idx > 0 and sys.platform == "darwin" and part in _MACOS_SYSTEM_SYMLINKS:
@@ -37,9 +50,7 @@ def _safe_local_path(value: Path | str) -> Path:
             raise ValueError("Refusing symlink or junction path.")
         try:
             st = part.lstat()
-            if getattr(st, "st_reparse_tag", 0) == 0xA0000003 or (
-                getattr(st, "st_file_attributes", 0) & 0x400
-            ):
+            if _is_name_surrogate_reparse(st):
                 raise ValueError("Refusing reparse-point path.")
         except OSError:
             pass
@@ -63,6 +74,10 @@ class ApiError(RuntimeError):
 
 class CostLimitError(ApiError):
     """A request was refused before HTTP by a local cost/confirmation guard."""
+
+    def __init__(self, message: str, *, details: dict[str, Any] | None = None, **kwargs: Any) -> None:
+        super().__init__(message, **kwargs)
+        self.details = details
 
 
 class UnverifiedSerpError(ApiError):
@@ -389,12 +404,16 @@ def api_request(
     if (verb == "POST" or not _known_free_get(normalized)) and not confirm:
         raise CostLimitError("Paid or unclassified requests require confirm=True before HTTP.")
     resolve_sent: bool | None = None
+    operator_mult = 1
+    floor_usd: float | None = None
+    caller_estimate: float | None = None
     if verb == "POST" and _is_organic_serp_request_path(standard_path):
         payload, _ = _enforce_resolve(payload)
         resolve_sent = all(task.get("resolve_poisoned_results") is True for task in payload)
         if estimated_cost_usd is not None:
             est_val = _money(estimated_cost_usd, "estimated_cost_usd")
-            floor_usd, _ = _organic_serp_operator_floor(standard_path, payload)
+            caller_estimate = est_val
+            floor_usd, operator_mult = _organic_serp_operator_floor(standard_path, payload)
             estimated_cost_usd = max(est_val, floor_usd)
     estimate = None if estimated_cost_usd is None else _money(estimated_cost_usd, "estimated_cost_usd")
     limit = None if max_cost_usd is None else _money(max_cost_usd, "max_cost_usd")
@@ -402,6 +421,18 @@ def api_request(
         if estimate is None:
             raise CostLimitError("max_cost_usd requires a reviewed estimated_cost_usd.")
         if estimate > limit:
+            if operator_mult > 1 and floor_usd is not None and floor_usd > limit:
+                raise CostLimitError(
+                    f"Request estimate exceeds max_cost_usd (${limit:.6g}) due to DataForSEO's "
+                    f"{operator_mult}x Google search-operator surcharge floor (${floor_usd:.6g}); "
+                    "no HTTP request made.",
+                    details={
+                        "operator_cost_multiplier": operator_mult,
+                        "operator_baseline_cost_usd": floor_usd,
+                        "max_cost_usd": limit,
+                        "caller_estimated_cost_usd": caller_estimate,
+                    },
+                )
             raise CostLimitError("Request estimate exceeds max_cost_usd; no HTTP request made.")
     try:
         encoded = None if payload is None else json.dumps(payload, allow_nan=False).encode("utf-8")
@@ -898,7 +929,26 @@ def _serp_impl(
     )
     if request_options.get("max_cost_usd") is not None:
         cap = _money(request_options["max_cost_usd"], "max_cost_usd")
-        if cap < serp_step_estimate or (labs_fallback and cap < round(serp_step_estimate + labs_floor, 6)):
+        required_floor = round(serp_step_estimate + labs_floor, 6) if labs_fallback else serp_step_estimate
+        if cap < required_floor:
+            if op_mult > 1:
+                caller_est = (
+                    _money(request_options["estimated_cost_usd"], "estimated_cost_usd")
+                    if request_options.get("estimated_cost_usd") is not None
+                    else None
+                )
+                raise CostLimitError(
+                    f"Request estimate exceeds max_cost_usd (${cap:.6g}) due to DataForSEO's "
+                    f"{op_mult}x Google search-operator surcharge floor (${required_floor:.6g}); "
+                    "no HTTP request made.",
+                    details={
+                        "operator_cost_multiplier": op_mult,
+                        "operator_baseline_cost_usd": serp_step_estimate,
+                        "required_min_cost_usd": required_floor,
+                        "max_cost_usd": cap,
+                        "caller_estimated_cost_usd": caller_est,
+                    },
+                )
             raise CostLimitError("Request estimate exceeds max_cost_usd; no HTTP request made.")
         first_opts = dict(request_options)
         first_opts["estimated_cost_usd"] = max(

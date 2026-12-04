@@ -795,12 +795,18 @@ def test_serp_5x_operator_detection_and_cost_preflight(monkeypatch, capsys):
     assert maps_est["estimated_cost_usd"] == 0.002
     assert "operator_cost_multiplier" not in maps_est
 
-    # serp() refuses under-budgeted 5x operator queries before HTTP.
+    # serp() refuses under-budgeted 5x operator queries before HTTP and surfaces the 5x floor explicitly.
     sent = fake_transport(monkeypatch, [renv(REAL, cost=0.02), renv(REAL, cost=0.02)])
-    with pytest.raises(CostLimitError):
+    with pytest.raises(CostLimitError) as serp_err:
         serp("site:reddit.com auto repair", credentials=AUTH, confirm=True,
              estimated_cost_usd=0.004, max_cost_usd=0.01)
     assert sent == []
+    assert "5x" in str(serp_err.value)
+    assert "0.02" in str(serp_err.value)
+    assert "reddit.com" not in str(serp_err.value)
+    assert serp_err.value.details["operator_cost_multiplier"] == 5
+    assert serp_err.value.details["operator_baseline_cost_usd"] == 0.02
+    assert serp_err.value.details["max_cost_usd"] == 0.01
 
     # Properly budgeted 5x operator query succeeds without double-multiplying.
     ok = serp("site:reddit.com auto repair", independent_sites=REAL, credentials=AUTH, confirm=True,
@@ -808,11 +814,36 @@ def test_serp_5x_operator_detection_and_cost_preflight(monkeypatch, capsys):
     assert len(sent) == 1
     assert ok["legends_serp"]["operator_cost_multiplier"] == 5
 
-    # Raw api_request() also enforces the 5x operator floor before HTTP.
-    with pytest.raises(CostLimitError):
+    # Raw api_request() also enforces and surfaces the 5x operator floor before HTTP.
+    with pytest.raises(CostLimitError) as raw_err:
         api_request(ORGANIC_LIVE, [{"keyword": "site:reddit.com auto repair", "location_code": 2840}],
                     credentials=AUTH, confirm=True, estimated_cost_usd=0.004, max_cost_usd=0.01)
     assert len(sent) == 1
+    assert "5x" in str(raw_err.value)
+    assert "0.02" in str(raw_err.value)
+    assert "reddit.com" not in str(raw_err.value)
+    assert raw_err.value.details["operator_cost_multiplier"] == 5
+    assert raw_err.value.details["operator_baseline_cost_usd"] == 0.02
+
+    # CLI execution error preserves CostLimitError, exit code 2, and structured 5x floor details.
+    assert cli.main([
+        "serp", "site:python.org tutorial", "--execute",
+        "--estimated-cost-usd", "0.005", "--max-cost-usd", "0.01",
+    ]) == 2
+    cli_err = json.loads(capsys.readouterr().err)
+    assert cli_err["error"] == "CostLimitError"
+    assert cli_err["request_may_have_completed"] is False
+    assert "5x" in cli_err["message"]
+    assert "python.org" not in cli_err["message"]
+    assert cli_err["details"]["operator_cost_multiplier"] == 5
+    assert cli_err["details"]["operator_baseline_cost_usd"] == 0.02
+    assert cli_err["details"]["max_cost_usd"] == 0.01
+
+    # Non-operator CostLimitError does not falsely blame the 5x operator floor.
+    with pytest.raises(CostLimitError) as plain_err:
+        serp("auto repair", credentials=AUTH, confirm=True, estimated_cost_usd=0.004, max_cost_usd=0.002)
+    assert "5x" not in str(plain_err.value)
+    assert plain_err.value.details is None
 
     raw_ok = api_request(
         ORGANIC_LIVE,

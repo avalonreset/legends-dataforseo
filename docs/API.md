@@ -67,7 +67,10 @@ and live AI Optimization scraper, response, and mentions calls accept exactly
 one task per call; SERP and AI Optimization queue POST calls accept at most
 100. Default timeouts when `timeout=None`: `SERP_TIMEOUT_S` (300 s) on `/serp/`,
 `AI_TIMEOUT_S` (180 s) on `/ai_optimization/` (upstream documents up to 120 s
-execution time on live AI Optimization endpoints), and 90 s elsewhere. Use raw
+execution time on live AI Optimization endpoints), and 90 s elsewhere. `timeout`
+is applied per HTTP request (in `serp()`, each DataForSEO attempt, transient
+retry, decoy re-pull, and Firecrawl consensus call uses its own request timeout
+rather than a shared aggregate wall-clock cap). Use raw
 `api_request` for endpoint-specific fields not exposed by the named helpers.
 
 `path` is relative to v3, optionally beginning `/v3/` (endpoint segments are
@@ -161,9 +164,13 @@ Independent SERP Truth Gate helpers: `TRUTH_GATE_THRESHOLDS`, `VERIFIED_BASES`,
 AI / LLM SERP, Domain Analytics, and Content Analysis constants & helpers (0.2.0):
 `AI_TIMEOUT_S` (`180.0`), `LLM_SCRAPER_PROVIDERS` (`("chatgpt", "gemini")`),
 `LLM_RESPONSE_PROVIDERS` (`("chatgpt", "claude", "gemini", "perplexity")`),
-`LLM_MENTIONS_ENDPOINTS` (all 15 live full and `_lite` route mappings),
+`LLM_MENTIONS_ENDPOINTS` (all 15 live full and flattened `_lite` route mappings;
+note that `_lite` endpoints return flattened payloads at the exact same
+`$0.10/task + $0.001/row` pricing as full LLM Mentions),
 `CONTENT_ANALYSIS_ENDPOINTS` (all 6 live route mappings), `ai_mode()`,
-`llm_scraper()`, `llm_responses()`, `llm_mentions()`, `domain_technologies()`,
+`llm_scraper()` (for `provider="chatgpt"`, pass `force_web_search=True` when
+live web citations in `sources` / `search_results` are required, as ChatGPT may
+otherwise answer from parametric memory), `llm_responses()`, `llm_mentions()`, `domain_technologies()`,
 and `content_analysis()`. All six validate provider/endpoint-specific parameter
 constraints offline before calling `api_request()` (so `confirm=True` and
 `estimated_cost_usd` / `max_cost_usd` preflight guards always apply). DataForSEO

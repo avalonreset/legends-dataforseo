@@ -5,6 +5,7 @@ import json
 import math
 import sys
 
+from .client import _is_name_surrogate_reparse
 from .output import response_view
 from datetime import datetime, timezone
 from pathlib import Path
@@ -51,11 +52,10 @@ def _safe_path(value):
         if part.is_symlink() or getattr(part, "is_junction", lambda: False)():
             raise ValueError("linked evidence path")
         try:
-            # Python 3.10/3.11 Windows lack Path.is_junction().
+            # Python 3.11 Windows lacks Path.is_junction(); use IsReparseTagNameSurrogate
+            # so OneDrive cloud placeholders (0x9000001A) pass while junctions/symlinks fail.
             st = part.lstat()
-            if getattr(st, "st_reparse_tag", None) == 0xA0000003 or (
-                getattr(st, "st_file_attributes", 0) & 0x400
-            ):
+            if _is_name_surrogate_reparse(st):
                 raise ValueError("junction evidence path")
         except OSError:
             pass
@@ -185,7 +185,8 @@ def inventory(bank, *, workspace=None, endpoint=None, query=None, limit=50, offs
         inspected += 1
         try:
             manifest = child / "manifest.json"
-            if child.is_symlink() or manifest.is_symlink():
+            if (child.is_symlink() or getattr(child, "is_junction", lambda: False)()
+                    or manifest.is_symlink() or _is_name_surrogate_reparse(child.lstat())):
                 raise ValueError("linked package")
             if manifest.stat().st_size > 2000000:
                 raise ValueError("manifest too large")
