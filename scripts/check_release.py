@@ -37,7 +37,8 @@ REQUIRED = [
     "assets/preview.png",
     "assets/social-preview.png",
 ]
-TEXT_SUFFIXES = {".md", ".py", ".json", ".toml", ".yml", ".in", ".txt", ".cfg", ".ini", ".cff"}
+TEXT_SUFFIXES = {".md", ".py", ".json", ".toml", ".yml", ".yaml", ".in", ".txt", ".cfg", ".ini", ".cff", ".svg"}
+TEXT_NAMES = {"LICENSE", "NOTICE", ".legends-module", ".legends-router-pin", ".gitattributes", ".gitignore", "py.typed"}
 CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ufffd]")
 FORBIDDEN = [
     r"(?i)[a-z]:\\+users\\+",
@@ -106,18 +107,21 @@ def _check_version_parity(root: Path, errors: list[str]) -> None:
     init_py = root / "src" / "legends_dataforseo" / "__init__.py"
     routes_json = root / "src" / "legends_dataforseo" / "routes.json"
     changelog = root / "CHANGELOG.md"
-    if not (pyproject.is_file() and init_py.is_file() and routes_json.is_file() and changelog.is_file()):
+    citation = root / "CITATION.cff"
+    if not (pyproject.is_file() and init_py.is_file() and routes_json.is_file() and changelog.is_file() and citation.is_file()):
         return
     m_py = re.search(r'^version\s*=\s*"(\d+\.\d+\.\d+)"', pyproject.read_text(encoding="utf-8-sig"), re.M)
     m_init = re.search(r'^__version__\s*=\s*"(\d+\.\d+\.\d+)"', init_py.read_text(encoding="utf-8-sig"), re.M)
     m_cl = re.search(r"^##\s+\[?v?(\d+\.\d+\.\d+)\b", changelog.read_text(encoding="utf-8-sig"), re.M)
+    m_cit = re.search(r'^version:\s*"(\d+\.\d+\.\d+)"', citation.read_text(encoding="utf-8-sig"), re.M)
     routes_ver = json.loads(routes_json.read_text(encoding="utf-8-sig")).get("version")
     v_py = m_py.group(1) if m_py else None
     v_init = m_init.group(1) if m_init else None
     v_cl = m_cl.group(1) if m_cl else None
-    if len({v_py, v_init, v_cl, routes_ver}) != 1 or v_py is None:
+    v_cit = m_cit.group(1) if m_cit else None
+    if len({v_py, v_init, v_cl, v_cit, routes_ver}) != 1 or v_py is None:
         errors.append(
-            f"Version parity mismatch: pyproject={v_py}, __init__={v_init}, routes={routes_ver}, CHANGELOG={v_cl}"
+            f"Version parity mismatch: pyproject={v_py}, __init__={v_init}, routes={routes_ver}, CHANGELOG={v_cl}, CITATION={v_cit}"
         )
 
 
@@ -158,9 +162,12 @@ def check(root: Path = ROOT) -> list[str]:
         if path.suffix.lower() in {".png", ".webp"}:
             errors.extend(f"{rel}: {issue}" for issue in image_metadata_issues(path))
             continue
-        if path.suffix not in TEXT_SUFFIXES and path.name not in {"LICENSE", "NOTICE"}:
+        if path.suffix not in TEXT_SUFFIXES and path.name not in TEXT_NAMES:
             continue
-        text = path.read_text(encoding="utf-8-sig")
+        raw_bytes = path.read_bytes()
+        if b"\r" in raw_bytes:
+            errors.append(f"CRLF or CR line ending in {rel}; normalize to pure LF.")
+        text = raw_bytes.decode("utf-8-sig")
         if path.name not in {"check_release.py", "audit_public.py"}:
             if CONTROL_CHAR_RE.search(text):
                 errors.append(f"Control character or U+FFFD replacement character in {rel}")

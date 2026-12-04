@@ -5,6 +5,7 @@ import json
 import math
 import sys
 
+from ._json import strict_json_loads
 from .client import _is_name_surrogate_reparse
 from .output import response_view
 from datetime import datetime, timezone
@@ -19,21 +20,7 @@ def _json(value):
 
 def _loads(value):
     """Reject ambiguous/nonstandard JSON before hashing or interpreting evidence."""
-    def pairs(items):
-        result = {}
-        for key, item in items:
-            if key in result:
-                raise ValueError("duplicate JSON key")
-            result[key] = item
-        return result
-    def constant(value):
-        raise ValueError("nonfinite JSON number")
-    def finite_float(value):
-        number = float(value)
-        if not math.isfinite(number):
-            raise ValueError("nonfinite JSON number")
-        return number
-    return json.loads(value, object_pairs_hook=pairs, parse_constant=constant, parse_float=finite_float)
+    return strict_json_loads(value, reject_duplicate_keys=True)
 
 
 def _hash(data):
@@ -125,7 +112,7 @@ def verify(package):
     for name in ("manifest.json", "response.json", "README.md"):
         if (root / name).is_symlink() or not (root / name).is_file():
             raise ValueError("incomplete or linked evidence package")
-    m = _loads((root / "manifest.json").read_text(encoding="utf-8"))
+    m = _loads((root / "manifest.json").read_bytes())
     identity = m.pop("evidence_id")
     if m.get("schema") != SCHEMA or _hash(_json(m).encode()) != identity:
         raise ValueError("manifest integrity mismatch")
@@ -190,7 +177,7 @@ def inventory(bank, *, workspace=None, endpoint=None, query=None, limit=50, offs
                 raise ValueError("linked package")
             if manifest.stat().st_size > 2000000:
                 raise ValueError("manifest too large")
-            m = _loads(manifest.read_text(encoding="utf-8"))
+            m = _loads(manifest.read_bytes())
             identity = m.pop("evidence_id")
             if m.get("schema") != SCHEMA or _hash(_json(m).encode()) != identity:
                 raise ValueError("invalid manifest identity")
@@ -208,7 +195,7 @@ def inventory(bank, *, workspace=None, endpoint=None, query=None, limit=50, offs
                 | {"evidence_id": identity, "package": str(child),
                    "manifest_integrity": "verified", "response_integrity": "not_checked",
                    "note_integrity": "not_checked" if "note_sha256" in m else "not_recorded"})
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
             errors.append({"package": str(child), "reason": "unreadable_or_invalid_manifest"})
     return {"schema": "legends-research-inventory/v1", "bank": str(root),
             "packages_scanned": inspected, "matches": len(matches), "offset": offset,
@@ -282,7 +269,7 @@ def main(argv=None):
             req_path = _safe_path(args.request_file)
             if req_path.stat().st_size > 10 * 1024 * 1024:
                 raise ValueError("request file too large")
-            request = _loads(req_path.read_text(encoding="utf-8-sig"))
+            request = _loads(req_path.read_bytes())
             result = assess_reuse(args.package, workspace=args.workspace, endpoint=args.endpoint,
                                  request=request, max_age_hours=args.max_age_hours,
                                  now=_date(args.now) if args.now else None)
@@ -294,11 +281,11 @@ def main(argv=None):
             req_path = _safe_path(args.request_file)
             if req_path.stat().st_size > 10 * 1024 * 1024:
                 raise ValueError("request file too large")
-            request = _loads(req_path.read_text(encoding="utf-8-sig"))
+            request = _loads(req_path.read_bytes())
             print(export(args.response, args.destination, workspace=args.workspace,
                          endpoint=args.endpoint, request=request, observed_at=args.observed_at))
         return 0
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
         print(_json({"error": "EvidenceError", "message": "Invalid input, unavailable file, or evidence integrity failure. No provider request made."}), file=sys.stderr)
         return 2
 

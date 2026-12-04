@@ -18,6 +18,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
 
+from ._json import strict_json_loads
 from .client import _safe_local_path, _ssl_context
 
 DOCS_ROOT = "https://docs.dataforseo.com/v3"
@@ -90,14 +91,14 @@ def _document(url, *, cache_dir=None, offline=False, refresh=False, ttl=86400, t
     saved = None
     try:
         if target.stat().st_size <= MAX_DOCUMENT_BYTES * 7:
-            candidate = json.loads(target.read_text(encoding="utf-8"))
+            candidate = strict_json_loads(target.read_bytes())
             fetched = candidate.get("fetched_at")
             if (candidate.get("source_url") == url and isinstance(candidate.get("text"), str)
                     and len(candidate["text"].encode("utf-8")) <= MAX_DOCUMENT_BYTES
                     and isinstance(fetched, (int, float)) and not isinstance(fetched, bool)
                     and math.isfinite(fetched) and 0 <= fetched <= time.time()):
                 saved = candidate
-    except (OSError, ValueError, AttributeError, UnicodeError):
+    except (OSError, ValueError, AttributeError, UnicodeError, RecursionError):
         pass
     if saved is not None:
         stale = time.time() - saved["fetched_at"] >= ttl
@@ -127,7 +128,7 @@ def _document(url, *, cache_dir=None, offline=False, refresh=False, ttl=86400, t
         cache.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=cache, delete=False) as handle:
             temporary = Path(handle.name)
-            json.dump(result, handle, ensure_ascii=False)
+            json.dump(result, handle, ensure_ascii=False, allow_nan=False)
         temporary.replace(target)
     except OSError:
         # A read-only cache must not discard a successfully downloaded document.

@@ -16,6 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
 
+from ._json import strict_json_loads
 from .serp_integrity import (
     _brand,
     _collect_reference_sites,
@@ -92,11 +93,11 @@ def _windows_user_env(name: str) -> str | None:
 
 
 def _clean_firecrawl_api_key(value: Any) -> str | None:
-    """Strip and validate a Firecrawl key (non-empty, no ASCII control bytes); never echoes it."""
+    """Strip and validate a Firecrawl key (non-empty printable ASCII without spaces); never echoes it."""
     if not isinstance(value, str):
         return None
-    cleaned = value.strip()
-    if not cleaned or any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
+    cleaned = value.strip(" \t\r\n")
+    if not cleaned or not all(33 <= ord(ch) <= 126 for ch in cleaned):
         return None
     return cleaned
 
@@ -301,7 +302,7 @@ def firecrawl_search_view(
 
     req = Request(
         FIRECRAWL_SEARCH_URL,
-        data=json.dumps(payload).encode("utf-8"),
+        data=json.dumps(payload, allow_nan=False).encode("utf-8"),
         method="POST",
         headers={
             "Authorization": f"Bearer {key_val}",
@@ -323,7 +324,7 @@ def firecrawl_search_view(
                 "credits_estimated": FIRECRAWL_SEARCH_CREDITS,
                 "error": "Firecrawl search response exceeded size limit",
             }
-        decoded = json.loads(raw.decode("utf-8"))
+        decoded = strict_json_loads(raw)
     except HTTPError as exc:
         try:
             exc.close()
@@ -338,7 +339,7 @@ def firecrawl_search_view(
             "credits_estimated": 0,
             "error": f"Firecrawl HTTP {exc.code}",
         }
-    except (URLError, TimeoutError, OSError, ValueError, http.client.HTTPException) as exc:
+    except (URLError, TimeoutError, OSError, ValueError, RecursionError, http.client.HTTPException) as exc:
         return {
             "provider": "firecrawl_search",
             "ok": False,
@@ -362,10 +363,6 @@ def firecrawl_search_view(
             "error": "Firecrawl search returned a non-object payload",
         }
     if decoded.get("success") is False:
-        provider_error = decoded.get("error")
-        detail = ""
-        if isinstance(provider_error, str) and provider_error.strip() and key_val not in provider_error:
-            detail = ": " + "".join(ch for ch in provider_error.strip()[:200] if ord(ch) >= 32 and ord(ch) != 127)
         return {
             "provider": "firecrawl_search",
             "credential_source": key_source,
@@ -374,7 +371,7 @@ def firecrawl_search_view(
             "items": [],
             "latency_ms": latency_ms,
             "credits_estimated": FIRECRAWL_SEARCH_CREDITS,
-            "error": f"Firecrawl search reported success=false{detail}",
+            "error": "Firecrawl search reported success=false",
         }
     data = decoded.get("data")
     web = data.get("web") if isinstance(data, dict) else (data if isinstance(data, list) else [])
@@ -506,15 +503,15 @@ def fetch_independent_view(
                 sites = _normalize_site_list(
                     [str(it.get("resolved_domain") or it.get("domain") or it.get("url") or "") for it in items]
                 )
-            ok = raw.get("ok", bool(sites))
+            ok_final = bool(raw.get("ok", bool(sites))) and bool(sites)
             return {
                 "provider": str(raw.get("provider") or "custom"),
-                "ok": bool(ok) and bool(sites),
+                "ok": ok_final,
                 "sites": sites,
                 "items": items,
                 "latency_ms": float(raw.get("latency_ms", latency_ms)),
                 "credits_estimated": int(raw.get("credits_estimated", 0)),
-                "error": raw.get("error"),
+                "error": None if ok_final else "independent provider reported error",
             }
         if isinstance(raw, (list, tuple)):
             sites = _normalize_site_list(list(raw))
@@ -707,7 +704,7 @@ def verify_serp_envelope(
                 maps_sites=maps_sites,
                 consensus_result=consensus,
             )
-            apply_decoy_assessment(integrity, decoy)
+            apply_decoy_assessment(integrity, decoy, independent_sites=ind_view["sites"])
 
             repaired_meta: dict[str, Any] | None = None
             if consensus["passed"] and integrity.get("status") == "clean":
@@ -742,7 +739,7 @@ def verify_serp_envelope(
                     integrity.update(fresh)
                     integrity["repaired_from_dfs_top10"] = repair["original_dfs_top10"]
                     integrity["repair"] = repair
-                    apply_decoy_assessment(integrity, new_decoy)
+                    apply_decoy_assessment(integrity, new_decoy, independent_sites=ind_view["sites"])
                     verification = {
                         "status": "repaired_from_independent",
                         "consensus_passed": bool(new_consensus["passed"]),

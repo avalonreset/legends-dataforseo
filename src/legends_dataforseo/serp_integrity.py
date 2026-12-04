@@ -67,6 +67,10 @@ INFORMATIONAL_QUERY_TOKENS = frozenset({
     "who is",
     "history of",
     "how to become",
+    "documentation",
+    "docs",
+    "tutorial",
+    "reference",
 })
 
 _BREADCRUMB_SPLIT_RE = re.compile(r"\s*(?:\u203a|\u00bb|\ufffd|>|/)\s*")
@@ -520,20 +524,33 @@ def organic_site_keys(result_block: dict[str, Any], *, limit: int = 10) -> list[
 
 
 def _collect_reference_sites(node: Any, out: list[str]) -> None:
-    if isinstance(node, dict):
-        refs = node.get("references")
-        if isinstance(refs, list):
-            for ref in refs:
-                if isinstance(ref, dict):
-                    key = site_key(ref.get("domain") or ref.get("url"))
-                    if key and key not in out:
-                        out.append(key)
-        for value in node.values():
-            if isinstance(value, (dict, list)):
-                _collect_reference_sites(value, out)
-    elif isinstance(node, list):
-        for value in node:
-            _collect_reference_sites(value, out)
+    stack: list[Any] = [node]
+    seen: set[int] = set()
+    while stack:
+        current = stack.pop()
+        if isinstance(current, dict):
+            obj_id = id(current)
+            if obj_id in seen:
+                continue
+            seen.add(obj_id)
+            refs = current.get("references")
+            if isinstance(refs, list):
+                for ref in refs:
+                    if isinstance(ref, dict):
+                        key = site_key(ref.get("domain") or ref.get("url"))
+                        if key and key not in out:
+                            out.append(key)
+            children = [value for value in current.values() if isinstance(value, (dict, list))]
+            for child in reversed(children):
+                stack.append(child)
+        elif isinstance(current, list):
+            obj_id = id(current)
+            if obj_id in seen:
+                continue
+            seen.add(obj_id)
+            for child in reversed(current):
+                if isinstance(child, (dict, list)):
+                    stack.append(child)
 
 
 def _parse_dfs_time(value: Any) -> datetime | None:
@@ -753,14 +770,44 @@ def assess_decoy_signals(
     }
 
 
-def apply_decoy_assessment(integrity: dict[str, Any], decoy: dict[str, Any]) -> dict[str, Any]:
-    """Merge a decoy assessment into serp_integrity; suspect_poisoned keeps precedence."""
+def apply_decoy_assessment(
+    integrity: dict[str, Any],
+    decoy: dict[str, Any],
+    *,
+    independent_sites: list[str] | None = None,
+) -> dict[str, Any]:
+    """Merge a decoy assessment into serp_integrity; uncorroborated suspect_poisoned keeps precedence."""
     previous = integrity.get("decoy") if isinstance(integrity.get("decoy"), dict) else {}
     stale = set(previous.get("reasons") or [])
     integrity["reasons"] = [r for r in integrity.get("reasons") or [] if r not in stale]
     integrity["decoy"] = decoy
     if integrity.get("status") == "suspect_poisoned":
-        return integrity
+        cons_sig = (decoy.get("signals") or {}).get("independent_consensus")
+        canary_hits = integrity.get("canary_hits") if isinstance(integrity.get("canary_hits"), list) else []
+        if (
+            canary_hits
+            and not integrity.get("used_location_coordinate")
+            and independent_sites
+            and isinstance(cons_sig, dict)
+            and cons_sig.get("fired") is False
+        ):
+            ind_top5 = {k for k in (site_key(s) for s in list(independent_sites)[:5]) if k}
+            if ind_top5 and all((site_key(dom) in ind_top5) for dom in canary_hits):
+                integrity["corroborated_canary_hits"] = list(canary_hits)
+                integrity["reasons"] = [
+                    r for r in integrity.get("reasons") or []
+                    if not (
+                        isinstance(r, str)
+                        and (
+                            r.startswith("Top-5 organic results contain generic encyclopedia/bureau canary domains:")
+                            or r.startswith("Zero top-5 organic items reference target city ")
+                        )
+                    )
+                ]
+                if not integrity["reasons"]:
+                    integrity["status"] = "clean"
+        if integrity.get("status") == "suspect_poisoned":
+            return integrity
     if decoy.get("suspect"):
         integrity["status"] = "suspect_decoy"
         integrity["reasons"].extend(decoy["reasons"])

@@ -21,6 +21,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, unquote_plus, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+from ._json import strict_json_loads
+
 API_ROOT = "https://api.dataforseo.com/v3"
 MAX_RESPONSE_BYTES = 50 * 1024 * 1024
 MAX_ERROR_BYTES = 4 * 1024 * 1024
@@ -167,17 +169,27 @@ def has_serp_cost_multiplier_operator(keyword: Any) -> bool:
 def _task_has_operator(task: dict[str, Any]) -> bool:
     if has_serp_cost_multiplier_operator(task.get("keyword")):
         return True
-    raw_url = task.get("url")
-    if isinstance(raw_url, str) and raw_url.strip():
-        for candidate_url in (raw_url, unquote(raw_url)):
-            query = urlsplit(candidate_url).query
+    for field_name in ("url", "search_param"):
+        raw_val = task.get(field_name)
+        if not isinstance(raw_val, str) or not raw_val.strip():
+            continue
+        for candidate in (raw_val, unquote(raw_val), unquote_plus(unquote_plus(raw_val))):
+            split = urlsplit(candidate)
+            query = split.query
+            if not query and field_name == "search_param":
+                query = split.path.lstrip("?&")
             if not query:
                 continue
             params = parse_qs(query, keep_blank_values=False)
-            for key in ("q", "as_q"):
-                for val in params.get(key, ()):
-                    if has_serp_cost_multiplier_operator(val):
+            for param_name, values in params.items():
+                norm_name = param_name.strip().lower()
+                if norm_name in ("as_sitesearch", "as_filetype"):
+                    if any(val.strip() for val in values):
                         return True
+                elif norm_name in ("q", "as_q", "as_epq", "as_oq", "as_eq"):
+                    for val in values:
+                        if has_serp_cost_multiplier_operator(val):
+                            return True
     return False
 
 
@@ -255,6 +267,80 @@ def _organic_serp_operator_floor(standard_path: str, payload: list[dict[str, Any
             addons_usd += 0.00015 * min(4, math.ceil(paa_clicks))
         total += base_usd + resolve_usd + addons_usd
     return round(total, 6), max_mult
+
+
+_INPUT_ITEM_FIELDS_BY_ROUTE: dict[str, str] = {
+    "demand": "keywords",
+    "intent": "keywords",
+    "difficulty": "keywords",
+    "ai-keyword-volume": "keywords",
+    "bulk-traffic": "targets",
+}
+
+
+def _charged_post_route_for_path(standard_path: str) -> dict[str, Any] | None:
+    for route in load_routes()["routes"]:
+        if (
+            route.get("method") == "POST"
+            and route.get("charged")
+            and route.get("estimate")
+            and route.get("path") == standard_path
+        ):
+            return route
+    return None
+
+
+def _route_task_floor_items(route_name: str, task: dict[str, Any]) -> int:
+    input_field = _INPUT_ITEM_FIELDS_BY_ROUTE.get(route_name)
+    if input_field is not None:
+        seq = task.get(input_field)
+        return len(seq) if isinstance(seq, list) else 0
+    raw_limit = task.get("limit")
+    if (
+        isinstance(raw_limit, (int, float))
+        and not isinstance(raw_limit, bool)
+        and math.isfinite(raw_limit)
+        and raw_limit > 0
+    ):
+        return math.ceil(raw_limit)
+    return 0
+
+
+def _route_payload_floor(route: dict[str, Any], payload: list[dict[str, Any]]) -> float:
+    """Return minimum baseline USD across a charged POST payload using routes.json."""
+    model = route.get("estimate") or {}
+    base_usd = float(model.get("base_usd") or 0.0)
+    item_usd = float(model.get("item_usd") or 0.0)
+    depth_unit = model.get("depth_unit")
+    route_name = str(route.get("name") or "")
+    total = 0.0
+    for task in payload:
+        depth_mult = 1
+        if depth_unit:
+            d_val = 0
+            raw_d = task.get("depth")
+            if (
+                isinstance(raw_d, (int, float))
+                and not isinstance(raw_d, bool)
+                and math.isfinite(raw_d)
+                and raw_d > 0
+            ):
+                d_val = math.ceil(raw_d)
+            p_val = 0
+            raw_p = task.get("max_crawl_pages")
+            if (
+                isinstance(raw_p, (int, float))
+                and not isinstance(raw_p, bool)
+                and math.isfinite(raw_p)
+                and raw_p > 0
+            ):
+                p_val = math.ceil(raw_p) * int(depth_unit)
+            eff_depth = max(d_val, p_val)
+            if eff_depth > 0:
+                depth_mult = max(1, math.ceil(eff_depth / depth_unit))
+        items = _route_task_floor_items(route_name, task) if item_usd > 0 else 0
+        total += base_usd * depth_mult + item_usd * items
+    return round(total, 6)
 
 
 _TASK_GET_PREFIX_RE = re.compile(
@@ -344,7 +430,7 @@ def _append_ledger(path: str, result: dict[str, Any], consumer: str) -> None:
            "cost": result.get("cost"), "status_code": result.get("status_code"),
            "consumer": consumer}
     with target.open("a", encoding="utf-8") as stream:
-        stream.write(json.dumps(row) + "\n")
+        stream.write(json.dumps(row, allow_nan=False) + "\n")
 
 
 def api_request(
@@ -406,6 +492,7 @@ def api_request(
     resolve_sent: bool | None = None
     operator_mult = 1
     floor_usd: float | None = None
+    floor_route: str | None = None
     caller_estimate: float | None = None
     if verb == "POST" and _is_organic_serp_request_path(standard_path):
         payload, _ = _enforce_resolve(payload)
@@ -414,6 +501,14 @@ def api_request(
             est_val = _money(estimated_cost_usd, "estimated_cost_usd")
             caller_estimate = est_val
             floor_usd, operator_mult = _organic_serp_operator_floor(standard_path, payload)
+            estimated_cost_usd = max(est_val, floor_usd)
+    elif verb == "POST" and estimated_cost_usd is not None:
+        matched_route = _charged_post_route_for_path(standard_path)
+        if matched_route is not None:
+            est_val = _money(estimated_cost_usd, "estimated_cost_usd")
+            caller_estimate = est_val
+            floor_usd = _route_payload_floor(matched_route, payload)
+            floor_route = matched_route["name"]
             estimated_cost_usd = max(est_val, floor_usd)
     estimate = None if estimated_cost_usd is None else _money(estimated_cost_usd, "estimated_cost_usd")
     limit = None if max_cost_usd is None else _money(max_cost_usd, "max_cost_usd")
@@ -429,6 +524,22 @@ def api_request(
                     details={
                         "operator_cost_multiplier": operator_mult,
                         "operator_baseline_cost_usd": floor_usd,
+                        "max_cost_usd": limit,
+                        "caller_estimated_cost_usd": caller_estimate,
+                    },
+                )
+            if (
+                floor_route is not None
+                and floor_usd is not None
+                and floor_usd > limit
+                and (caller_estimate is None or caller_estimate <= limit)
+            ):
+                raise CostLimitError(
+                    f"Request estimate exceeds max_cost_usd (${limit:.6g}) due to the {floor_route} "
+                    f"route baseline floor (${floor_usd:.6g}); no HTTP request made.",
+                    details={
+                        "route": floor_route,
+                        "route_baseline_cost_usd": floor_usd,
                         "max_cost_usd": limit,
                         "caller_estimated_cost_usd": caller_estimate,
                     },
@@ -451,12 +562,12 @@ def api_request(
         if len(raw_body) > MAX_RESPONSE_BYTES:
             raise ApiError("DataForSEO response exceeds maximum size limit; request was not retried.",
                            request_may_have_completed=verb == "POST")
-        result = json.loads(raw_body.decode("utf-8"))
+        result = strict_json_loads(raw_body)
     except HTTPError as exc:
         try:
             raw_err = exc.read(MAX_ERROR_BYTES + 1)
-            rejected = json.loads(raw_err.decode("utf-8")) if len(raw_err) <= MAX_ERROR_BYTES else None
-        except (ValueError, UnicodeError, OSError, HTTPException):
+            rejected = strict_json_loads(raw_err) if len(raw_err) <= MAX_ERROR_BYTES else None
+        except (ValueError, UnicodeError, RecursionError, OSError, HTTPException):
             rejected = None
         finally:
             exc.close()
@@ -466,7 +577,7 @@ def api_request(
     except (URLError, OSError, TimeoutError, HTTPException):
         raise ApiError("DataForSEO transport failed; request was not retried. Check task state before resubmission.",
                        request_may_have_completed=verb == "POST") from None
-    except (ValueError, UnicodeError):
+    except (ValueError, UnicodeError, RecursionError):
         raise ApiError("DataForSEO returned invalid JSON; request was not retried.",
                        request_may_have_completed=verb == "POST") from None
     if not isinstance(result, dict):
@@ -549,12 +660,22 @@ _WEB_UDM_RE = re.compile(r"(?:^|[?&;\s])udm\s*=\s*(?:14|web)(?:$|[&#;\s])", re.I
 
 def _web_mode(task: dict[str, Any]) -> bool:
     for key in ("url", "search_param"):
-        raw = str(task.get(key) or "")
-        if not raw:
+        raw = task.get(key)
+        if not isinstance(raw, str) or not raw.strip():
             continue
-        decoded = unquote(unquote(raw))
+        decoded = unquote_plus(unquote_plus(raw))
         if _WEB_UDM_RE.search(raw) or _WEB_UDM_RE.search(decoded):
             return True
+        for candidate in (raw, unquote_plus(raw), decoded):
+            split = urlsplit(candidate)
+            query = split.query or (split.path.lstrip("?&") if key == "search_param" else "")
+            if not query:
+                continue
+            params = parse_qs(query, keep_blank_values=False)
+            for param_name, values in params.items():
+                if param_name.strip().lower() == "udm":
+                    if any(val.strip().lower() in {"14", "web"} for val in values):
+                        return True
     return False
 
 
@@ -694,8 +815,8 @@ def site_traffic(
         return {}
     cache_file = _safe_local_path(_traffic_cache_path())
     try:
-        cache = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.exists() else {}
-    except (OSError, ValueError):
+        cache = strict_json_loads(cache_file.read_bytes()) if cache_file.exists() else {}
+    except (OSError, ValueError, UnicodeError, RecursionError):
         cache = {}
     if not isinstance(cache, dict):
         cache = {}
@@ -742,7 +863,7 @@ def site_traffic(
                 mode="w", encoding="utf-8", dir=cache_file.parent, delete=False
             ) as handle:
                 tmp_file = Path(handle.name)
-                json.dump(cache, handle)
+                json.dump(cache, handle, allow_nan=False)
             try:
                 os.chmod(tmp_file, 0o600)
             except OSError:
@@ -929,14 +1050,12 @@ def _serp_impl(
     )
     if request_options.get("max_cost_usd") is not None:
         cap = _money(request_options["max_cost_usd"], "max_cost_usd")
+        if request_options.get("estimated_cost_usd") is None:
+            raise CostLimitError("max_cost_usd requires a reviewed estimated_cost_usd.")
+        caller_est = _money(request_options["estimated_cost_usd"], "estimated_cost_usd")
         required_floor = round(serp_step_estimate + labs_floor, 6) if labs_fallback else serp_step_estimate
         if cap < required_floor:
             if op_mult > 1:
-                caller_est = (
-                    _money(request_options["estimated_cost_usd"], "estimated_cost_usd")
-                    if request_options.get("estimated_cost_usd") is not None
-                    else None
-                )
                 raise CostLimitError(
                     f"Request estimate exceeds max_cost_usd (${cap:.6g}) due to DataForSEO's "
                     f"{op_mult}x Google search-operator surcharge floor (${required_floor:.6g}); "
@@ -951,11 +1070,7 @@ def _serp_impl(
                 )
             raise CostLimitError("Request estimate exceeds max_cost_usd; no HTTP request made.")
         first_opts = dict(request_options)
-        first_opts["estimated_cost_usd"] = max(
-            serp_step_estimate,
-            _money(first_opts["estimated_cost_usd"], "estimated_cost_usd")
-            if first_opts.get("estimated_cost_usd") is not None else 0.0,
-        )
+        first_opts["estimated_cost_usd"] = max(serp_step_estimate, caller_est)
     else:
         first_opts = request_options
 
@@ -1150,6 +1265,7 @@ def _serp_impl(
                             maps_sites=effective_maps_sites,
                             consensus_result=blk_cons,
                         ),
+                        independent_sites=ind_view["sites"],
                     )
         attempts[-1]["status"] = _serp_status(envelope)
         return cons
@@ -1186,6 +1302,18 @@ def _serp_impl(
         spent_usd = round(spent_usd + _step_spend(result, step_est), 6)
         attempt_ids.extend(attempts[-1]["task_ids"])
         consensus = _apply_truth_gate(result)
+        new_block = _serp_first_block(result)
+        current_top10 = organic_site_keys(new_block, limit=10) if new_block else None
+        if (
+            previous_top10
+            and current_top10 == previous_top10
+            and _serp_status(result) == "suspect_decoy"
+            and all(
+                ((integ.get("decoy") or {}).get("fired") == ["independent_consensus"])
+                for integ in _serp_integrities(result)
+            )
+        ):
+            break
 
     # Optional legacy second-pull stability check when verify_no_swap=True (additional telemetry;
     # independent consensus remains mandatory for verified=True).
@@ -1255,7 +1383,11 @@ def _serp_impl(
                             decoy["reasons"] = list(decoy.get("reasons") or []) + [
                                 f"Verification pull (resolve, no swap) was itself {cand_status}"
                             ]
-                        apply_decoy_assessment(res_obj["serp_integrity"], decoy)
+                        apply_decoy_assessment(
+                            res_obj["serp_integrity"],
+                            decoy,
+                            independent_sites=ind_view["sites"] if (ind_view and ind_view.get("ok")) else None,
+                        )
                 attempts[-1]["status"] = _serp_status(result)
 
     # Decide final Truth Gate verification status (and try AIO-corroborated independent repair if needed).
@@ -1329,7 +1461,7 @@ def _serp_impl(
                 first_blk["serp_integrity"] = integ
             integ["repaired_from_dfs_top10"] = repair["original_dfs_top10"]
             integ["repair"] = repair
-            apply_decoy_assessment(integ, new_decoy)
+            apply_decoy_assessment(integ, new_decoy, independent_sites=ind_view["sites"])
             consensus = new_cons
             verification = {
                 "status": "repaired_from_independent",
@@ -1459,12 +1591,12 @@ def _serp_impl(
     if op_mult > 1:
         result["legends_serp"]["operator_cost_multiplier"] = op_mult
     if not verified and resolve and not allow_unverified:
-        reasons = sorted({r for b in blocks for r in b.get("unverified_reasons") or []}) or [
-            "no organic result block to verify"]
         raise UnverifiedSerpError(
-            f"SERP for {keyword!r} is not verified ({final_status}); refusing to return it. "
-            "Reasons: " + "; ".join(reasons) + ". Pass allow_unverified=True only to inspect it.",
-            response=result, request_may_have_completed=True)
+            f"Organic SERP verification failed ({final_status}); inspect UnverifiedSerpError.response "
+            "or pass allow_unverified=True.",
+            response=result,
+            request_may_have_completed=True,
+        )
     return result
 
 
@@ -1502,16 +1634,38 @@ def competitors(
 
 
 def _normalize_target_domain(target: str) -> str:
+    from .serp_integrity import _HOST_RE
+
     if not isinstance(target, str) or not target.strip():
         raise RouteError("target domain must be a nonempty string.")
     cleaned = target.strip()
-    if "://" in cleaned:
-        from urllib.parse import urlparse
-        cleaned = (urlparse(cleaned).hostname or "").strip()
-    cleaned = cleaned.split("/", 1)[0].strip().lower().rstrip(".").removeprefix("www.")
-    if not cleaned or "." not in cleaned:
+    if any(ch.isspace() for ch in cleaned):
         raise RouteError("target must be a valid domain name.")
-    return cleaned
+    if "://" in cleaned:
+        parsed = urlsplit(cleaned)
+        if parsed.scheme.lower() not in ("http", "https"):
+            raise RouteError("target must be a valid domain name.")
+        if "@" in parsed.netloc or parsed.username is not None or parsed.password is not None:
+            raise RouteError("target must be a valid domain name.")
+        if ":" in parsed.netloc:
+            parts = parsed.netloc.split(":")
+            if len(parts) != 2 or not parts[1].isascii() or not parts[1].isdigit() or not 1 <= int(parts[1]) <= 65535:
+                raise RouteError("target must be a valid domain name.")
+        host = (parsed.hostname or "").strip().lower().rstrip(".")
+    else:
+        if any(ch in cleaned for ch in ("?", "#", "@")):
+            raise RouteError("target must be a valid domain name.")
+        host_part = cleaned.split("/", 1)[0]
+        if ":" in host_part:
+            parts = host_part.split(":")
+            if len(parts) != 2 or not parts[1].isascii() or not parts[1].isdigit() or not 1 <= int(parts[1]) <= 65535:
+                raise RouteError("target must be a valid domain name.")
+            host_part = parts[0]
+        host = host_part.strip().lower().rstrip(".")
+    host = host.removeprefix("www.")
+    if not host or len(host) > 253 or not _HOST_RE.match(host):
+        raise RouteError("target must be a valid domain name.")
+    return host
 
 
 def ranked_keywords(
@@ -1855,17 +2009,33 @@ def _build_llm_responses_task(
         raise RouteError("model_name must be a nonempty string (query llm-models-<provider> for valid ids).")
     task: dict[str, Any] = {"user_prompt": user_prompt, "model_name": model_name.strip()}
     if max_output_tokens is not None:
-        if type(max_output_tokens) is not int or max_output_tokens < 1:
-            raise ValueError("max_output_tokens must be a positive integer")
+        if type(max_output_tokens) is not int or max_output_tokens < 1 or max_output_tokens > 4096:
+            raise RouteError("max_output_tokens must be an integer between 1 and 4096.")
         task["max_output_tokens"] = max_output_tokens
+    temp_ceilings = {"chatgpt": 2.0, "claude": 1.0, "gemini": 2.0, "perplexity": 1.9}
     if temperature is not None:
-        if isinstance(temperature, bool) or not isinstance(temperature, (int, float)) or not math.isfinite(float(temperature)) or not 0.0 <= float(temperature) <= 2.0:
-            raise ValueError("temperature must be a finite number between 0 and 2")
+        temp_max = temp_ceilings[norm_provider]
+        if (
+            isinstance(temperature, bool)
+            or not isinstance(temperature, (int, float))
+            or not math.isfinite(float(temperature))
+            or not 0.0 <= float(temperature) <= temp_max
+        ):
+            raise RouteError(
+                f"temperature for provider='{norm_provider}' must be a finite number between 0 and {temp_max:g}."
+            )
         task["temperature"] = float(temperature)
     if top_p is not None:
-        if isinstance(top_p, bool) or not isinstance(top_p, (int, float)) or not math.isfinite(float(top_p)) or not 0.0 <= float(top_p) <= 1.0:
-            raise ValueError("top_p must be a finite number between 0 and 1")
+        if (
+            isinstance(top_p, bool)
+            or not isinstance(top_p, (int, float))
+            or not math.isfinite(float(top_p))
+            or not 0.0 <= float(top_p) <= 1.0
+        ):
+            raise RouteError("top_p must be a finite number between 0 and 1.")
         task["top_p"] = float(top_p)
+    if norm_provider in ("chatgpt", "claude") and temperature is not None and top_p is not None:
+        raise RouteError(f"temperature and top_p cannot be combined for provider='{norm_provider}'.")
     if web_search is not None:
         if type(web_search) is not bool:
             raise ValueError("web_search must be a boolean or None")
@@ -1890,12 +2060,37 @@ def _build_llm_responses_task(
         if not isinstance(web_search_city, str) or not web_search_city.strip():
             raise RouteError("web_search_city must be a nonempty string.")
         task["web_search_city"] = web_search_city.strip()
+    if norm_provider in ("chatgpt", "claude") and (
+        force_web_search is True
+        or web_search_country_iso_code is not None
+        or web_search_city is not None
+    ):
+        if web_search is False:
+            raise RouteError(
+                f"web_search cannot be False when force_web_search, web_search_country_iso_code, "
+                f"or web_search_city is set for provider='{norm_provider}'."
+            )
+        if web_search is None:
+            task["web_search"] = True
     if use_reasoning is not None:
         if type(use_reasoning) is not bool:
             raise ValueError("use_reasoning must be a boolean or None")
         if norm_provider not in ("claude", "gemini"):
             raise RouteError("use_reasoning is only supported for provider='claude' or 'gemini'.")
         task["use_reasoning"] = use_reasoning
+    if use_reasoning is True:
+        if norm_provider == "claude":
+            if temperature is not None:
+                raise RouteError("temperature cannot be combined with use_reasoning=True for provider='claude'.")
+            if top_p is not None:
+                raise RouteError("top_p cannot be combined with use_reasoning=True for provider='claude'.")
+            if force_web_search is True:
+                raise RouteError("force_web_search=True cannot be combined with use_reasoning=True for provider='claude'.")
+            if max_output_tokens is not None and max_output_tokens < 1025:
+                raise RouteError("max_output_tokens must be at least 1025 when use_reasoning=True for provider='claude'.")
+        elif norm_provider == "gemini":
+            if max_output_tokens is not None and max_output_tokens < 1024:
+                raise RouteError("max_output_tokens must be at least 1024 when use_reasoning=True for provider='gemini'.")
     if system_message is not None:
         if not isinstance(system_message, str) or not system_message.strip():
             raise RouteError("system_message must be a nonempty string.")
@@ -2076,6 +2271,19 @@ def _build_llm_mentions_task(
         norm_platform = "chat_gpt" if platform.strip().lower() in ("chat_gpt", "chatgpt") else platform.strip().lower()
         if norm_platform not in ("google", "chat_gpt"):
             raise RouteError("platform must be 'google' or 'chat_gpt'.")
+        if norm_platform == "chat_gpt":
+            if task["language_code"].lower() != "en":
+                raise RouteError("platform='chat_gpt' in llm_mentions only supports language_code='en'.")
+            if "location_name" in task and task["location_name"].strip().lower() != "united states":
+                raise RouteError(
+                    "platform='chat_gpt' in llm_mentions only supports United States "
+                    "(location_code=2840 or location_name='United States')."
+                )
+            if "location_code" in task and task["location_code"] != 2840:
+                raise RouteError(
+                    "platform='chat_gpt' in llm_mentions only supports United States "
+                    "(location_code=2840 or location_name='United States')."
+                )
         task["platform"] = norm_platform
     if norm_ep == "multi-target":
         task["targets"] = _normalize_llm_mentions_multi_targets(target, target_type)
@@ -2344,4 +2552,4 @@ def total_cost(responses: list[dict[str, Any]]) -> float:
 def write_json(path: Path, payload: Any) -> None:
     target = _safe_local_path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    target.write_text(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")

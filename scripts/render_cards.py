@@ -128,11 +128,11 @@ def render_slot_2() -> None:
         ),
         (
             "03",
-            "53-route evidence bank",
+            "SHA-256 evidence bank",
             [
-                "SERPs, Maps, GBP, Labs, Backlinks,",
-                "Lighthouse, and LLM Mentions banked",
-                "on disk with SHA-256 verification.",
+                "DataForSEO API v3 catalog banked on",
+                "disk with SHA-256 verification for",
+                "offline reuse across modules.",
             ],
         ),
     ]

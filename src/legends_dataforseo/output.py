@@ -34,14 +34,104 @@ def _lookup(value: Any, path: str) -> tuple[bool, Any]:
 
 
 def _bounded(value: Any, limit: int | None, path: str, omitted: dict[str, int]) -> Any:
-    if isinstance(value, list):
-        if limit is not None and len(value) > limit:
-            omitted[path] = len(value) - limit
-        return [_bounded(item, limit, f"{path}.{i}", omitted)
-                for i, item in enumerate(value if limit is None else value[:limit])]
-    if isinstance(value, dict):
-        return {key: _bounded(item, limit, f"{path}.{key}", omitted) for key, item in value.items()}
-    return value
+    if not isinstance(value, (list, dict)):
+        return value
+    root: list[Any] = [None]
+    stack: list[tuple[Any, Any, Any, str]] = [(root, 0, value, path)]
+    while stack:
+        parent, slot, current, cur_path = stack.pop()
+        if isinstance(current, list):
+            if limit is not None and len(current) > limit:
+                omitted[cur_path] = len(current) - limit
+                items = current[:limit]
+            else:
+                items = current
+            new_list: list[Any] = [None] * len(items)
+            parent[slot] = new_list
+            for i in range(len(items) - 1, -1, -1):
+                item = items[i]
+                if isinstance(item, (list, dict)):
+                    stack.append((new_list, i, item, f"{cur_path}.{i}"))
+                else:
+                    new_list[i] = item
+        elif isinstance(current, dict):
+            new_dict: dict[Any, Any] = {}
+            parent[slot] = new_dict
+            for key, item in current.items():
+                new_dict[key] = None if isinstance(item, (list, dict)) else item
+            for key, item in reversed(list(current.items())):
+                if isinstance(item, (list, dict)):
+                    stack.append((new_dict, key, item, f"{cur_path}.{key}"))
+    return root[0]
+
+
+def _sanitize_serp_integrity_summary(integrity: dict[str, Any]) -> dict[str, Any]:
+    """Keep verification statuses and counts while omitting result domains, queries, and raw errors."""
+    safe_keys = (
+        "status",
+        "detected_status",
+        "integrity",
+        "verified",
+        "unverified",
+        "unresolved",
+        "verified_basis",
+        "signals_used",
+        "organic_count",
+        "goto_wrapped_count",
+        "resolved_domain_count",
+        "used_location_coordinate",
+        "resolve_poisoned_results",
+        "retry_attempts",
+        "attempt_task_ids",
+        "budget_exhausted",
+        "cost_usd_total",
+        "latency_ms_total",
+        "repull_top10_overlap",
+    )
+    out: dict[str, Any] = {key: integrity[key] for key in safe_keys if key in integrity}
+    if isinstance(integrity.get("canary_hits"), list):
+        out["canary_hit_count"] = len(integrity["canary_hits"])
+    decoy = integrity.get("decoy")
+    if isinstance(decoy, dict):
+        out["decoy"] = {
+            key: decoy[key]
+            for key in ("suspect", "fired", "signals_evaluated", "from_web_count", "provider_resolve")
+            if key in decoy
+        }
+    verification = integrity.get("verification")
+    if isinstance(verification, dict):
+        safe_ver = {
+            key: verification[key]
+            for key in ("status", "consensus_passed", "provider", "latency_ms", "credits_estimated")
+            if key in verification
+        }
+        cons = verification.get("consensus")
+        if isinstance(cons, dict):
+            safe_ver["consensus"] = {
+                key: cons[key]
+                for key in (
+                    "passed",
+                    "mode",
+                    "from_web_count",
+                    "dfs_count",
+                    "independent_count",
+                    "shared_count",
+                    "jaccard",
+                    "dfs_in_independent",
+                    "independent_in_dfs",
+                    "rank1_match",
+                    "top3_overlap",
+                    "top5_overlap",
+                )
+                if key in cons
+            }
+        second_pull = verification.get("second_pull")
+        if isinstance(second_pull, dict):
+            safe_ver["second_pull"] = {
+                key: second_pull[key] for key in ("status", "overlap") if key in second_pull
+            }
+        out["verification"] = safe_ver
+    return out
 
 
 def _count_technologies(tech: Any) -> tuple[int, int]:
@@ -111,8 +201,11 @@ def response_summary(response: Any) -> dict[str, Any]:
                     if has_technologies:
                         row["technologies_returned"] = tech_count
                         row["technology_categories"] = tech_categories
-                integrities = [result["serp_integrity"] for result in results
-                               if isinstance(result, dict) and isinstance(result.get("serp_integrity"), dict)]
+                integrities = [
+                    _sanitize_serp_integrity_summary(result["serp_integrity"])
+                    for result in results
+                    if isinstance(result, dict) and isinstance(result.get("serp_integrity"), dict)
+                ]
                 if len(integrities) == 1:
                     row["serp_integrity"] = integrities[0]
                 elif len(integrities) > 1:
@@ -163,6 +256,8 @@ class ResponseFile:
 
     def __init__(self, path: Path):
         self.path = path
+        self.target: Path | None = None
+        self._open_stat: os.stat_result | None = None
         self.stream = None
         self.written = False
 
@@ -171,7 +266,14 @@ class ResponseFile:
         target = _safe_local_path(self.path)
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
         fd = os.open(target, flags, 0o600)
-        self.stream = os.fdopen(fd, "w", encoding="utf-8")
+        try:
+            self._open_stat = os.fstat(fd)
+            self.target = target
+            self.stream = os.fdopen(fd, "w", encoding="utf-8")
+        except Exception:
+            if self.stream is None:
+                os.close(fd)
+            raise
         return self
 
     def write(self, response: Any) -> None:
@@ -181,8 +283,21 @@ class ResponseFile:
         self.written = True
 
     def __exit__(self, exc_type, exc_value, traceback):
-        self.stream.close()
+        if self.stream is not None:
+            self.stream.close()
         # Keep partial output after a write failure for diagnosis. Empty reservations
         # are removed only while we still own this open operation's newly created file.
-        if not self.written and self.path.exists() and self.path.stat().st_size == 0:
-            self.path.unlink()
+        if not self.written and self.target is not None and self._open_stat is not None:
+            try:
+                safe_target = _safe_local_path(self.target)
+                st = safe_target.lstat()
+            except (OSError, ValueError):
+                return
+            if (
+                st.st_size == 0
+                and (st.st_dev, st.st_ino) == (self._open_stat.st_dev, self._open_stat.st_ino)
+            ):
+                try:
+                    safe_target.unlink()
+                except OSError:
+                    pass

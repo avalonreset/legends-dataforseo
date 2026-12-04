@@ -11,8 +11,10 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from ._json import strict_json_loads
 from .client import (CONTENT_ANALYSIS_ENDPOINTS, LLM_MENTIONS_ENDPOINTS, MAX_RESPONSE_BYTES,
                      ApiError, CostLimitError, CredentialError, RouteError,
+                     _INPUT_ITEM_FIELDS_BY_ROUTE,
                      _build_ai_mode_task, _build_content_analysis_task,
                      _build_domain_technologies_task, _build_llm_mentions_task,
                      _build_llm_responses_task, _build_llm_scraper_task,
@@ -263,14 +265,14 @@ def main(argv=None) -> int:
                     _emit(exc.response, args, destination, error_response=True)
                 raise
             return 0 if _emit(result, args, destination) else 2
-    except (ApiError, CredentialError, ValueError, OSError) as exc:
+    except (ApiError, CredentialError, ValueError, RecursionError, OSError) as exc:
         message = str(exc) if isinstance(exc, (ApiError, CredentialError, RouteError, DocumentationError)) else "Invalid input or local file error."
         error = {"error": type(exc).__name__, "message": message}
         if isinstance(exc, ApiError):
             error["request_may_have_completed"] = exc.request_may_have_completed
         if isinstance(exc, CostLimitError) and exc.details:
             error["details"] = exc.details
-        print(json.dumps(error), file=sys.stderr)
+        print(json.dumps(error, allow_nan=False), file=sys.stderr)
         return 2
 
 
@@ -289,7 +291,7 @@ def _run(args):
         target = _safe_local_path(args.file)
         if target.stat().st_size > MAX_RESPONSE_BYTES:
             raise ValueError("Input file exceeds maximum size limit.")
-        return json.loads(target.read_text(encoding="utf-8-sig"))
+        return strict_json_loads(target.read_bytes())
     elif args.command == "wait":
         if getattr(args, "dry_run", False) and args.execute:
             raise RouteError("--dry-run and --execute cannot be combined.")
@@ -346,7 +348,7 @@ def _run(args):
                 body_target = _safe_local_path(args.body_file)
                 if body_target.stat().st_size > 10 * 1024 * 1024:
                     raise ValueError("Task body file exceeds maximum size limit.")
-                payload = json.loads(body_target.read_text(encoding="utf-8-sig"))
+                payload = strict_json_loads(body_target.read_bytes())
             else:
                 payload = None
             method = args.method or ("POST" if payload is not None else "GET")
@@ -507,8 +509,20 @@ def _run(args):
                     floor_usd, _ = _organic_serp_operator_floor(standard_path, preview_body)
                     result["baseline_cost_usd"] = floor_usd
                 else:
-                    est_depth = int(preview_body[0].get("depth") or 0) if isinstance(preview_body, list) and preview_body and isinstance(preview_body[0], dict) else 0
-                    est_items = int(preview_body[0].get("limit") or 0) if isinstance(preview_body, list) and preview_body and isinstance(preview_body[0], dict) else 0
+                    first_task = (
+                        preview_body[0]
+                        if isinstance(preview_body, list) and preview_body and isinstance(preview_body[0], dict)
+                        else {}
+                    )
+                    est_depth = int(first_task.get("depth") or 0)
+                    raw_limit = first_task.get("limit")
+                    if raw_limit is not None:
+                        est_items = int(raw_limit or 0)
+                    elif route_name in _INPUT_ITEM_FIELDS_BY_ROUTE:
+                        seq = first_task.get(_INPUT_ITEM_FIELDS_BY_ROUTE[route_name])
+                        est_items = len(seq) if isinstance(seq, list) else 0
+                    else:
+                        est_items = 0
                     est = estimate_cost(route_name, tasks=1, depth=est_depth, items=est_items)
                     if est["estimated_cost_usd"] is not None:
                         result["baseline_cost_usd"] = est["estimated_cost_usd"]
@@ -569,14 +583,15 @@ def _emit(result, args, destination, *, error_response=False):
         try:
             destination.write(result)
         except (OSError, ValueError):
-            print(json.dumps(result, indent=2, ensure_ascii=False))
+            print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
             print(json.dumps({"error": "OutputError", "message":
-                  "Response received but saving failed. Full response printed to stdout; do not repeat the request."}),
+                  "Response received but saving failed. Full response printed to stdout; do not repeat the request."},
+                  allow_nan=False),
                   file=sys.stderr)
             return False
     limit = getattr(args, "limit", None) if args.command != "docs" else None
     print(json.dumps(response_view(result, summary=getattr(args, "summary", False) or error_response,
                      select=getattr(args, "select", None), limit=limit,
-                     output_file=str(destination.path) if destination else None),
-                     indent=2, ensure_ascii=False))
+                     output_file=str(destination.target) if destination else None),
+                     indent=2, ensure_ascii=False, allow_nan=False))
     return True

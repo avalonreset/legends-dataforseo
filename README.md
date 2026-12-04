@@ -22,7 +22,7 @@ Set up legends-dataforseo through cto-legends, run the offline doctor check,
 and preview a Google SERP and keyword demand lookup without spending credits.
 ```
 
-<p align="center"><img src="assets/cards/r1/slot-2-three-pillars.svg" width="100%" alt="Three pillars of legends-dataforseo: 01 Fail-closed SERP defense, 02 Preview and spend guards, and 03 53-route evidence bank"></p>
+<p align="center"><img src="assets/cards/r1/slot-2-three-pillars.svg" width="100%" alt="Three pillars of legends-dataforseo: 01 Fail-closed SERP defense, 02 Preview and spend guards, and 03 SHA-256 evidence bank"></p>
 
 [Plain english](#search-intelligence-in-plain-english) · [Decoy SERP defense](#the-88-decoy-serp-trap-and-fail-closed-verification) · [101-route catalog](#why-verified-search-transport-beats-raw-scripts-and-ambient-mcps) · [Reference](#reference)
 
