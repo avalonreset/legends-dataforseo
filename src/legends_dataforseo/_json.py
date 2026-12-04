@@ -10,8 +10,9 @@ from typing import Any
 MAX_JSON_DEPTH = 128
 
 # Linear-time tokenizer (Python 3.11+ possessive quantifiers): matches JSON string literals
+# (with optional closing quote so unterminated strings with repeated \" stay strictly O(N))
 # as a single token so brackets inside strings never affect structural nesting depth.
-_JSON_STRUCT_RE = re.compile(r'"(?:[^"\\]++|\\[\s\S])*+"|[{\[\]}]')
+_JSON_STRUCT_RE = re.compile(r'"(?:[^"\\]++|\\[\s\S])*+"?|[{\[\]}]')
 
 
 def _reject_nonfinite(constant: str) -> Any:

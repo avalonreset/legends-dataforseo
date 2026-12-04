@@ -243,6 +243,15 @@ def test_h02_strict_json_bom_nonfinite_overflow_and_depth_limit(tmp_path):
     assert isinstance(strict_json_loads(b"[" * 128 + b"]" * 128), list)
     assert strict_json_loads('{"s": "' + "[" * 500 + '"}') == {"s": "[" * 500}
 
+    # Unterminated string with 50,000 escaped quotes must remain strictly O(N) (< 1.0 s)
+    import time as _time
+    unterminated = '{"x": "' + (r'\"' * 50_000)
+    t0 = _time.perf_counter()
+    with pytest.raises(ValueError):
+        strict_json_loads(unterminated)
+    elapsed = _time.perf_counter() - t0
+    assert elapsed < 1.0, f"strict_json_loads took {elapsed:.3f}s on 50k escaped quotes (expected < 1.0s)"
+
     # write_json refuses non-finite floats
     with pytest.raises(ValueError):
         write_json(tmp_path / "nan.json", {"cost": float("nan")})
