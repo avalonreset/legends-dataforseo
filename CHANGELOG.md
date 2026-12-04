@@ -1,7 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-03
 
+AI/LLM SERP expansion, high-value v3 route coverage, upstream 3.1.4 parity, and Independent SERP Truth Gate release:
+
+- **101-Route DataForSEO v3 Catalog (`src/legends_dataforseo/routes.json`)**: live-verified against `https://docs.dataforseo.com/v3/llms.txt/` (+48 new routes from 53 to 101):
+  - **AI Optimization LLM Scrapers**: ChatGPT and Gemini live `advanced` and `html` endpoints (`/ai_optimization/{chat_gpt,gemini}/llm_scraper/live/{advanced,html}`) plus standard-queue `task_post` and `task_get/{advanced,html}/{id}` routes.
+  - **Google AI Mode Expansion**: added live raw HTML (`/serp/google/ai_mode/live/html`) plus standard-queue `task_post` and `task_get/{advanced,html}/{id}` routes alongside existing `ai-mode` (`live/advanced`).
+  - **LLM Responses Standard Queue & Free Model Discovery**: added `task_post` and `task_get/{id}` for ChatGPT, Claude, and Gemini, plus free GET `/models` inventory routes (`llm-models-chatgpt`, `llm-models-claude`, `llm-models-gemini`, `llm-models-perplexity`).
+  - **Complete LLM Mentions & `_lite` Coverage (15 live routes)**: cataloged `target_metrics_lite`, `multi_target_metrics`, `top_mentioned_domains_lite`, `top_mentioned_pages_lite`, `top_mentioned_brands`, `top_mentioned_brands_lite`, `top_mentioned_brand_categories`, `top_mentioned_brand_categories_lite`, `historical`, `timeseries_delta`, and `timeseries_new_lost` alongside existing live mention routes.
+  - **Domain Analytics (7 live routes)**: cataloged `domain_technologies`, `domains_by_technology`, `domains_by_html_terms`, `aggregation_technologies`, `technologies_summary`, `technology_stats`, and `whois/overview`.
+  - **Content Analysis (6 live routes)**: cataloged `search`, `summary`, `sentiment_analysis`, `rating_distribution`, `phrase_trends`, and `category_trends`.
+- **Typed Python Helpers, CLI Subcommands & Spend Guards (`client.py`, `cli.py`, `__init__.py`)**:
+  - Added typed helpers and CLI subcommands with strict offline parameter validation and `--dry-run` preflight previews (reporting `baseline_cost_usd` and failing closed if `--dry-run` and `--execute` are combined): `ai_mode` (`ai-mode`), `llm_scraper` (`llm-scraper`), `llm_responses` (`llm-responses`), `llm_mentions` (`llm-mentions`), `domain_technologies` (`domain-tech`), and `content_analysis` (`content-analysis`).
+  - Added `AI_TIMEOUT_S = 180.0` default timeout on `/ai_optimization/` requests (matching upstream's documented up-to-120s live execution window) and single-task validation on live AI Optimization scraper, response, and mentions POST requests.
+  - Added optional `filters` parameter to DataForSEO Labs helpers (`competitors`, `ranked_keywords`, `relevant_pages`) and documented DataForSEO Labs numeric `keyword_properties.words_count` and `keywords_count` filters across `docs/AGENT-RECIPE.md`, `docs/API.md`, and `docs/WORKFLOWS.md`.
+  - Registered new `task_get/{id}` routes automatically enable bounded `wait` / `wait_task()` GET polling for Google AI Mode, ChatGPT/Gemini LLM Scraper, and ChatGPT/Claude/Gemini LLM Responses queues.
+- **Upstream Baseline `3.1.4` (`scripts/check_upstream.py`, `docs/UPSTREAM.md`, `docs/VERIFICATION.md`)**: updated tracked `dataforseo-mcp-server` baseline from `3.1.1` (`fde5554e`) to `3.1.4` (`e15d289ae228fdb8d3f4ad0d4b70d8148cb400a4`), documenting upstream `resolve_poisoned_results` and `resolve_goto_urls` middleware parity alongside fail-closed decoy SERP defense and the Independent SERP Truth Gate.
 - **Independent SERP Truth Gate (`src/legends_dataforseo/truth_gate.py`, `serp_integrity.py`, `client.py`, `cli.py`)**: closes the residual partial-decoy and `from_web == 0` / `from_web > 0` provider-only blind spots by verifying every protected Google organic SERP against an independent search view (default: stdlib HTTPS-only Firecrawl `/v2/search` using `FIRECRAWL_API_KEY` from the environment, or caller-supplied `independent_sites` / `independent_items` / `consensus_provider`).
 - Provider-only signals (`provider_from_web`, `double_pull_stable`, `provider_clean_no_decoy_signals`) are no longer sufficient for `serp_integrity.verified = true`. Verified envelopes carry `verified_basis` in `VERIFIED_BASES` (`independent_consensus` or `independent_consensus_repaired`); raw `api_request` and queued `task_get` envelopes stay `verified = false` until checked with `verify_serp_envelope()`.
 - Disagreement triggers bounded DataForSEO re-pulls within `max_poison_retries` and cumulative `max_cost_usd`, then AIO-corroborated independent repair when Google's AI Overview (`>= 3` cited sites) confirms DFS is poisoned (`<= 0.60`) and the independent view matches (`>= 0.65`), else fails closed with `UnverifiedSerpError`.

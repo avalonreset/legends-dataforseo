@@ -1,6 +1,6 @@
 {
   "schema": "legends-dataforseo-routes/v1",
-  "version": "0.1.15",
+  "version": "0.2.0",
   "routes": [
     {
       "name": "whoami",
@@ -938,6 +938,847 @@
       "summary": "Live Google Lighthouse performance, accessibility, and SEO audit JSON.",
       "estimate": {
         "base_usd": 0.005,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "ai-mode-html",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/serp/google/ai_mode/live/html",
+      "family": "serp-ai-mode",
+      "section": "serp",
+      "mode": "live",
+      "charged": true,
+      "summary": "Google AI Mode SERP live raw HTML page.",
+      "estimate": {
+        "base_usd": 0.004,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "ai-mode-task-post",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/serp/google/ai_mode/task_post",
+      "family": "serp-ai-mode",
+      "section": "serp",
+      "mode": "standard_queue",
+      "charged": true,
+      "summary": "Queue Google AI Mode SERP collection; returns task id.",
+      "estimate": {
+        "base_usd": 0.0012,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "ai-mode-task-get",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/serp/google/ai_mode/task_get/advanced/{id}",
+      "family": "serp-ai-mode",
+      "section": "serp",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed Google AI Mode SERP advanced task by id.",
+      "estimate": null
+    },
+    {
+      "name": "ai-mode-task-get-html",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/serp/google/ai_mode/task_get/html/{id}",
+      "family": "serp-ai-mode",
+      "section": "serp",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed Google AI Mode SERP HTML task by id.",
+      "estimate": null
+    },
+    {
+      "name": "llm-scraper-chatgpt",
+      "aliases": [
+        "chatgpt-scraper",
+        "llm-scraper-chatgpt-advanced"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/chat_gpt/llm_scraper/live/advanced",
+      "family": "llm-scraper",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Live ChatGPT search scraper returning structured markdown, search results, sources, and fan-out queries.",
+      "estimate": {
+        "base_usd": 0.004,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "llm-scraper-chatgpt-html",
+      "aliases": [
+        "chatgpt-scraper-html"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/chat_gpt/llm_scraper/live/html",
+      "family": "llm-scraper",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Live ChatGPT search scraper returning raw HTML page.",
+      "estimate": {
+        "base_usd": 0.004,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "llm-scraper-chatgpt-task-post",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/chat_gpt/llm_scraper/task_post",
+      "family": "llm-scraper",
+      "section": "ai_optimization",
+      "mode": "standard_queue",
+      "charged": true,
+      "summary": "Queue ChatGPT LLM Scraper task; returns task id.",
+      "estimate": {
+        "base_usd": 0.0012,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "llm-scraper-chatgpt-task-get",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/ai_optimization/chat_gpt/llm_scraper/task_get/advanced/{id}",
+      "family": "llm-scraper",
+      "section": "ai_optimization",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed ChatGPT LLM Scraper advanced task by id.",
+      "estimate": null
+    },
+    {
+      "name": "llm-scraper-chatgpt-task-get-html",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/ai_optimization/chat_gpt/llm_scraper/task_get/html/{id}",
+      "family": "llm-scraper",
+      "section": "ai_optimization",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed ChatGPT LLM Scraper HTML task by id.",
+      "estimate": null
+    },
+    {
+      "name": "llm-scraper-gemini",
+      "aliases": [
+        "gemini-scraper",
+        "llm-scraper-gemini-advanced"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/gemini/llm_scraper/live/advanced",
+      "family": "llm-scraper",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Live Gemini search scraper returning structured markdown, cited sources, and elements.",
+      "estimate": {
+        "base_usd": 0.004,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "llm-scraper-gemini-html",
+      "aliases": [
+        "gemini-scraper-html"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/gemini/llm_scraper/live/html",
+      "family": "llm-scraper",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Live Gemini search scraper returning raw HTML page.",
+      "estimate": {
+        "base_usd": 0.004,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "llm-scraper-gemini-task-post",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/gemini/llm_scraper/task_post",
+      "family": "llm-scraper",
+      "section": "ai_optimization",
+      "mode": "standard_queue",
+      "charged": true,
+      "summary": "Queue Gemini LLM Scraper task; returns task id.",
+      "estimate": {
+        "base_usd": 0.0012,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "llm-scraper-gemini-task-get",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/ai_optimization/gemini/llm_scraper/task_get/advanced/{id}",
+      "family": "llm-scraper",
+      "section": "ai_optimization",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed Gemini LLM Scraper advanced task by id.",
+      "estimate": null
+    },
+    {
+      "name": "llm-scraper-gemini-task-get-html",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/ai_optimization/gemini/llm_scraper/task_get/html/{id}",
+      "family": "llm-scraper",
+      "section": "ai_optimization",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed Gemini LLM Scraper HTML task by id.",
+      "estimate": null
+    },
+    {
+      "name": "llm-responses-chatgpt-task-post",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/chat_gpt/llm_responses/task_post",
+      "family": "llm-responses",
+      "section": "ai_optimization",
+      "mode": "standard_queue",
+      "charged": true,
+      "summary": "Queue ChatGPT LLM Responses task (Standard method; model token charges apply).",
+      "estimate": {
+        "base_usd": 0.01,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; Standard queue advance/model token pricing applies. Verify current pricing."
+      }
+    },
+    {
+      "name": "llm-responses-chatgpt-task-get",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/ai_optimization/chat_gpt/llm_responses/task_get/{id}",
+      "family": "llm-responses",
+      "section": "ai_optimization",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed ChatGPT LLM Responses task by id.",
+      "estimate": null
+    },
+    {
+      "name": "llm-responses-claude-task-post",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/claude/llm_responses/task_post",
+      "family": "llm-responses",
+      "section": "ai_optimization",
+      "mode": "standard_queue",
+      "charged": true,
+      "summary": "Queue Claude LLM Responses task (Standard method; model token charges apply).",
+      "estimate": {
+        "base_usd": 0.01,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; Standard queue advance/model token pricing applies. Verify current pricing."
+      }
+    },
+    {
+      "name": "llm-responses-claude-task-get",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/ai_optimization/claude/llm_responses/task_get/{id}",
+      "family": "llm-responses",
+      "section": "ai_optimization",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed Claude LLM Responses task by id.",
+      "estimate": null
+    },
+    {
+      "name": "llm-responses-gemini-task-post",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/gemini/llm_responses/task_post",
+      "family": "llm-responses",
+      "section": "ai_optimization",
+      "mode": "standard_queue",
+      "charged": true,
+      "summary": "Queue Gemini LLM Responses task (Standard method; model token charges apply).",
+      "estimate": {
+        "base_usd": 0.01,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; Standard queue advance/model token pricing applies. Verify current pricing."
+      }
+    },
+    {
+      "name": "llm-responses-gemini-task-get",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/ai_optimization/gemini/llm_responses/task_get/{id}",
+      "family": "llm-responses",
+      "section": "ai_optimization",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed Gemini LLM Responses task by id.",
+      "estimate": null
+    },
+    {
+      "name": "llm-models-chatgpt",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/ai_optimization/chat_gpt/llm_responses/models",
+      "family": "llm-responses",
+      "section": "ai_optimization",
+      "mode": "free",
+      "charged": false,
+      "summary": "No-charge list of available ChatGPT models for LLM Responses.",
+      "estimate": null
+    },
+    {
+      "name": "llm-models-claude",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/ai_optimization/claude/llm_responses/models",
+      "family": "llm-responses",
+      "section": "ai_optimization",
+      "mode": "free",
+      "charged": false,
+      "summary": "No-charge list of available Claude models for LLM Responses.",
+      "estimate": null
+    },
+    {
+      "name": "llm-models-gemini",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/ai_optimization/gemini/llm_responses/models",
+      "family": "llm-responses",
+      "section": "ai_optimization",
+      "mode": "free",
+      "charged": false,
+      "summary": "No-charge list of available Gemini models for LLM Responses.",
+      "estimate": null
+    },
+    {
+      "name": "llm-models-perplexity",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/ai_optimization/perplexity/llm_responses/models",
+      "family": "llm-responses",
+      "section": "ai_optimization",
+      "mode": "free",
+      "charged": false,
+      "summary": "No-charge list of available Perplexity models for LLM Responses.",
+      "estimate": null
+    },
+    {
+      "name": "llm-mentions-target-metrics-lite",
+      "aliases": [
+        "llm-mentions-aggregated-lite"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/llm_mentions/target_metrics_lite/live",
+      "family": "llm-mentions",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Simplified aggregated LLM mention metrics for target keywords, domains, or URLs.",
+      "estimate": {
+        "base_usd": 0.02,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing (including _lite and per-row charges) and request options."
+      }
+    },
+    {
+      "name": "llm-mentions-multi-target",
+      "aliases": [
+        "llm-mentions-multi-target-metrics"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/llm_mentions/multi_target_metrics/live",
+      "family": "llm-mentions",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Aggregated LLM mention metrics grouped by custom keys across multiple targets.",
+      "estimate": {
+        "base_usd": 0.02,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "llm-mentions-top-domains-lite",
+      "aliases": [
+        "llm-mentions-top-mentioned-domains-lite"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/llm_mentions/top_mentioned_domains_lite/live",
+      "family": "llm-mentions",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Simplified top domains cited across LLM mention responses.",
+      "estimate": {
+        "base_usd": 0.02,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing (including _lite and per-row charges) and request options."
+      }
+    },
+    {
+      "name": "llm-mentions-top-pages-lite",
+      "aliases": [
+        "llm-mentions-top-mentioned-pages-lite"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/llm_mentions/top_mentioned_pages_lite/live",
+      "family": "llm-mentions",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Simplified top URLs cited across LLM mention responses.",
+      "estimate": {
+        "base_usd": 0.02,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing (including _lite and per-row charges) and request options."
+      }
+    },
+    {
+      "name": "llm-mentions-top-brands",
+      "aliases": [
+        "llm-mentions-top-mentioned-brands"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/llm_mentions/top_mentioned_brands/live",
+      "family": "llm-mentions",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Top brands cited across LLM mention responses for a target.",
+      "estimate": {
+        "base_usd": 0.02,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "llm-mentions-top-brands-lite",
+      "aliases": [
+        "llm-mentions-top-mentioned-brands-lite"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/llm_mentions/top_mentioned_brands_lite/live",
+      "family": "llm-mentions",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Simplified top brands cited across LLM mention responses.",
+      "estimate": {
+        "base_usd": 0.02,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing (including _lite and per-row charges) and request options."
+      }
+    },
+    {
+      "name": "llm-mentions-top-brand-categories",
+      "aliases": [
+        "llm-mentions-top-mentioned-brand-categories"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/llm_mentions/top_mentioned_brand_categories/live",
+      "family": "llm-mentions",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Top brand categories cited across LLM mention responses for a target.",
+      "estimate": {
+        "base_usd": 0.02,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "llm-mentions-top-brand-categories-lite",
+      "aliases": [
+        "llm-mentions-top-mentioned-brand-categories-lite"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/llm_mentions/top_mentioned_brand_categories_lite/live",
+      "family": "llm-mentions",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Simplified top brand categories cited across LLM mention responses.",
+      "estimate": {
+        "base_usd": 0.02,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing (including _lite and per-row charges) and request options."
+      }
+    },
+    {
+      "name": "llm-mentions-historical",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/llm_mentions/historical/live",
+      "family": "llm-mentions",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Month-by-month historical LLM mentions and AI search volume for a target.",
+      "estimate": {
+        "base_usd": 0.02,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "llm-mentions-timeseries-delta",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/llm_mentions/timeseries_delta/live",
+      "family": "llm-mentions",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "Difference in LLM mentions and AI search volume between two dates.",
+      "estimate": {
+        "base_usd": 0.02,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "llm-mentions-timeseries-new-lost",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/ai_optimization/llm_mentions/timeseries_new_lost/live",
+      "family": "llm-mentions",
+      "section": "ai_optimization",
+      "mode": "live",
+      "charged": true,
+      "summary": "New and lost LLM mentions and AI search volume across a date range.",
+      "estimate": {
+        "base_usd": 0.02,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "domain-technologies",
+      "aliases": [
+        "domain-tech"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/domain_analytics/technologies/domain_technologies/live",
+      "family": "domain-technologies",
+      "section": "domain_analytics",
+      "mode": "live",
+      "charged": true,
+      "summary": "Technologies, metadata, and contact signals detected on a target domain.",
+      "estimate": {
+        "base_usd": 0.01,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "domains-by-technology",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/domain_analytics/technologies/domains_by_technology/live",
+      "family": "domain-technologies",
+      "section": "domain_analytics",
+      "mode": "live",
+      "charged": true,
+      "summary": "Domains using specified technologies, technology groups, or categories.",
+      "estimate": {
+        "base_usd": 0.01,
+        "depth_unit": null,
+        "item_usd": 0.0001,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "domains-by-html-terms",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/domain_analytics/technologies/domains_by_html_terms/live",
+      "family": "domain-technologies",
+      "section": "domain_analytics",
+      "mode": "live",
+      "charged": true,
+      "summary": "Domains matching specified HTML terms on their homepages.",
+      "estimate": {
+        "base_usd": 0.01,
+        "depth_unit": null,
+        "item_usd": 0.0001,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "aggregation-technologies",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/domain_analytics/technologies/aggregation_technologies/live",
+      "family": "domain-technologies",
+      "section": "domain_analytics",
+      "mode": "live",
+      "charged": true,
+      "summary": "Co-occurring technologies used alongside specified technologies, groups, or categories.",
+      "estimate": {
+        "base_usd": 0.01,
+        "depth_unit": null,
+        "item_usd": 0.0001,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "technologies-summary",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/domain_analytics/technologies/technologies_summary/live",
+      "family": "domain-technologies",
+      "section": "domain_analytics",
+      "mode": "live",
+      "charged": true,
+      "summary": "Domain counts by country and language for specified technologies or categories.",
+      "estimate": {
+        "base_usd": 0.01,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "technology-stats",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/domain_analytics/technologies/technology_stats/live",
+      "family": "domain-technologies",
+      "section": "domain_analytics",
+      "mode": "live",
+      "charged": true,
+      "summary": "Historical domain counts across countries and languages for a technology.",
+      "estimate": {
+        "base_usd": 0.01,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "whois-overview",
+      "aliases": [
+        "domain-whois"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/domain_analytics/whois/overview/live",
+      "family": "domain-whois",
+      "section": "domain_analytics",
+      "mode": "live",
+      "charged": true,
+      "summary": "Domain WHOIS registration data enriched with backlink, organic, and paid metrics.",
+      "estimate": {
+        "base_usd": 0.12,
+        "depth_unit": null,
+        "item_usd": 0.0012,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "content-search",
+      "aliases": [
+        "content-analysis-search"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/content_analysis/search/live",
+      "family": "content-analysis",
+      "section": "content_analysis",
+      "mode": "live",
+      "charged": true,
+      "summary": "Detailed web citation search results for a target keyword.",
+      "estimate": {
+        "base_usd": 0.024,
+        "depth_unit": null,
+        "item_usd": 3.6e-05,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "content-summary",
+      "aliases": [
+        "content-analysis-summary"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/content_analysis/summary/live",
+      "family": "content-analysis",
+      "section": "content_analysis",
+      "mode": "live",
+      "charged": true,
+      "summary": "Citation summary, top domains, and sentiment breakdown for a target keyword.",
+      "estimate": {
+        "base_usd": 0.024,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "content-sentiment",
+      "aliases": [
+        "content-analysis-sentiment"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/content_analysis/sentiment_analysis/live",
+      "family": "content-analysis",
+      "section": "content_analysis",
+      "mode": "live",
+      "charged": true,
+      "summary": "Sentiment connotation distribution for web citations matching a target keyword.",
+      "estimate": {
+        "base_usd": 0.024,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "content-rating-distribution",
+      "aliases": [
+        "content-analysis-rating"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/content_analysis/rating_distribution/live",
+      "family": "content-analysis",
+      "section": "content_analysis",
+      "mode": "live",
+      "charged": true,
+      "summary": "Rating distribution metrics across web citations matching a target keyword.",
+      "estimate": {
+        "base_usd": 0.024,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "content-phrase-trends",
+      "aliases": [
+        "content-analysis-phrase-trends"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/content_analysis/phrase_trends/live",
+      "family": "content-analysis",
+      "section": "content_analysis",
+      "mode": "live",
+      "charged": true,
+      "summary": "Time-series citation trends for a target keyword over a date range.",
+      "estimate": {
+        "base_usd": 0.024,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; verify current pricing and request options."
+      }
+    },
+    {
+      "name": "content-category-trends",
+      "aliases": [
+        "content-analysis-category-trends"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/content_analysis/category_trends/live",
+      "family": "content-analysis",
+      "section": "content_analysis",
+      "mode": "live",
+      "charged": true,
+      "summary": "Time-series citation trends for a Google category code over a date range.",
+      "estimate": {
+        "base_usd": 0.024,
         "depth_unit": null,
         "item_usd": 0,
         "note": "Baseline estimate only; verify current pricing and request options."

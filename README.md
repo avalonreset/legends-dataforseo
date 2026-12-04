@@ -13,7 +13,7 @@ Point a raw Python script or an ambient MCP wrapper at a search API and three th
 
 **The human is the controller. The agents do the operating.**
 
-`legends-dataforseo` connects coding agents, CLI workflows, and Python applications to the 53-route DataForSEO API v3 catalog using only the Python 3.11+ standard library. Every command previews its payload and cost offline by default, enforces fail-closed decoy SERP defense and automatic `/goto` domain unmasking on live organic pulls, guards against hidden 5x search-operator billing surcharges, and banks untouched responses on disk with SHA-256 verification.
+`legends-dataforseo` connects coding agents, CLI workflows, and Python applications to the 101-route DataForSEO API v3 catalog using only the Python 3.11+ standard library. Every command previews its payload and baseline cost offline by default (`--dry-run`), enforces fail-closed decoy SERP defense, independent SERP Truth Gate consensus, and automatic `/goto` domain unmasking on live organic pulls, guards against hidden 5x search-operator billing surcharges, and banks untouched responses on disk with SHA-256 verification.
 
 <p align="center"><img src="assets/cards/r1/slot-1-agent-handoff.svg" width="100%" alt="Agent handoff: paste this into Claude Code, Codex, or any coding agent and it does the setup"></p>
 
@@ -24,7 +24,7 @@ and preview a Google SERP and keyword demand lookup without spending credits.
 
 <p align="center"><img src="assets/cards/r1/slot-2-three-pillars.svg" width="100%" alt="Three pillars of legends-dataforseo: 01 Fail-closed SERP defense, 02 Preview and spend guards, and 03 53-route evidence bank"></p>
 
-[Plain english](#search-intelligence-in-plain-english) · [Decoy SERP defense](#the-88-decoy-serp-trap-and-fail-closed-verification) · [53-route catalog](#why-verified-search-transport-beats-raw-scripts-and-ambient-mcps) · [Reference](#reference)
+[Plain english](#search-intelligence-in-plain-english) · [Decoy SERP defense](#the-88-decoy-serp-trap-and-fail-closed-verification) · [101-route catalog](#why-verified-search-transport-beats-raw-scripts-and-ambient-mcps) · [Reference](#reference)
 
 ---
 
@@ -46,7 +46,7 @@ Whether you need monthly search volume and CPC demand (`demand`), SERP competito
 
 **"Track where ChatGPT and Gemini cite us."**
 
-Across the AI Optimization routes (`llm-mentions`, `llm-mentions-top-domains`, `llm-mentions-top-pages`, `llm-mentions-aggregated`, and `llm-responses` across ChatGPT, Claude, Gemini, and Perplexity), your agent measures which domains and URLs frontier models cite for your target topics and compares AI search visibility against organic Google rankings.
+Across the AI Optimization and Google AI Mode lanes (`ai-mode` advanced and raw HTML, `llm-scraper` for ChatGPT and Gemini search answers, `llm-mentions` across all 15 full and `_lite` citation, brand, category, multi-target, and timeseries endpoints, and `llm-responses` across ChatGPT, Claude, Gemini, and Perplexity), your agent measures exactly which domains, brands, and URLs frontier models cite and compares AI search visibility directly against verified Google organic rankings.
 
 **"Export this search research to my vault."**
 
@@ -80,15 +80,17 @@ Loading an always-on search MCP server injects dozens of tool schemas into Turn 
 
 <p align="center"><img src="assets/cards/r1/slot-5-raw-vs-dataforseo.svg" width="100%" alt="Comparison: Raw SERP scripts and MCPs versus Verified search transport with legends-dataforseo"></p>
 
-`legends-dataforseo` covers **53 registered DataForSEO v3 routes** across eight families with zero third-party Python dependencies:
+`legends-dataforseo` covers **101 registered DataForSEO v3 routes** across ten families with zero third-party Python dependencies:
 
 | Family | Included CLI & Python surfaces | What you get |
 | --- | --- | --- |
-| **Organic & AI SERP** | `serp()` / `legends-dataforseo serp`, `serp-task-post`, `serp-task-get`, `ai-mode`, `serp-ai-summary`, `serp-screenshot` | Google organic SERPs with mandatory decoy defense (`serp_integrity.verified`), automatic `/goto` domain unmasking, 5x operator cost guards, Google AI Mode, AI summaries, and SERP screenshots |
+| **Organic & AI Mode SERP** | `serp()`, `ai_mode()`, `serp-task-post`, `serp-task-get`, `ai-mode` (`advanced` + `html` + queue), `serp-ai-summary`, `serp-screenshot` | Google organic SERPs with mandatory decoy defense, independent SERP Truth Gate verification (`serp_integrity.verified`), automatic `/goto` domain unmasking, 5x operator cost guards, Google AI Mode (structured JSON + raw HTML), AI summaries, and SERP screenshots |
+| **AI Optimization (LLM)** | `llm_scraper()` / `llm-scraper` (ChatGPT + Gemini `advanced` / `html` / queue), `llm_mentions()` / `llm-mentions` (all 15 full + `_lite`, brands, categories, multi-target, historical, timeseries delta/new-lost), `llm_responses()` / `llm-responses` (ChatGPT, Claude, Gemini, Perplexity live + queue + free `llm-models-*`), `ai-keyword-volume` | Direct ChatGPT and Gemini search scraping, credit-smart `_lite` and full LLM citation tracking, brand/category share of voice, historical mention deltas, and live or queued frontier model responses with 180 s AI transport timeouts |
 | **Google Maps & Local** | `maps()` / `legends-dataforseo maps`, `local-finder`, standard queue tasks | Coordinate-locked Google Maps rank packs, Local Finder results, and bounded `wait` / `wait_task()` GET polling for [`legends-geogrid`](https://github.com/avalonreset/legends-geogrid) circular-lattice studies |
 | **Business Profiles** | `business()` / `legends-dataforseo business`, `business-task-post`, `business-task-get` | Google Business Profile (`my_business_info`) lookups and queue refreshes by exact `cid`, `place_id`, or keyword |
-| **DataForSEO Labs** | `demand()`, `competitors()`, `ranked_keywords()`, `relevant_pages()`, `keywords-for-site`, `domain-intersection`, `historical-serp`, `subdomains` | Monthly search volume, CPC, keyword difficulty, SERP competitors, domain keyword portfolios, multi-domain gap intersections, and historical rank snapshots |
-| **AI Optimization (LLM)** | `llm-mentions`, `llm-mentions-top-domains`, `llm-mentions-top-pages`, `llm-mentions-aggregated`, `llm-responses-chatgpt`, `llm-responses-claude`, `llm-responses-gemini`, `llm-responses-perplexity`, `ai-keyword-volume` | Live LLM mention tracking, top-cited domains and URLs, cross-aggregated AI visibility metrics, and live responses across ChatGPT, Claude, Gemini, and Perplexity |
+| **DataForSEO Labs** | `demand()`, `competitors()`, `ranked_keywords()`, `relevant_pages()`, `keywords-for-site`, `domain-intersection`, `historical-serp`, `subdomains` | Monthly search volume, CPC, keyword difficulty, SERP competitors, domain keyword portfolios, multi-domain gap intersections, numeric `keyword_properties.words_count` filters, and historical rank snapshots |
+| **Domain Analytics** | `domain_technologies()` / `domain-tech`, `domains-by-technology`, `domains-by-html-terms`, `aggregation-technologies`, `technologies-summary`, `technology-stats`, `whois-overview` | Website technology stack fingerprinting, technology adoption trends, HTML-term prospecting, and WHOIS registration records enriched with traffic and backlinks |
+| **Content Analysis** | `content_analysis()` / `content-analysis` (`search`, `summary`, `sentiment`, `rating-distribution`, `phrase-trends`, `category-trends`) | Web citation inventories, positive/negative/emotional sentiment polarity distributions, rating distributions, and keyword or category citation trendlines |
 | **Backlinks** | `referring-domains`, `anchors`, `backlinks-list` | Referring domain inventories, anchor text distributions, and individual backlink authority and spam verification |
 | **On-Page & Lighthouse** | `content-parsing`, `lighthouse` | Structured page content extraction and Google Lighthouse technical performance and accessibility audits |
 | **Docs & Evidence Bank** | `routes`, `route`, `estimate`, `docs search`, `docs read`, `view`, `evidence` | Offline route discovery, certifi-backed official DataForSEO docs search/cache, 66 ms dotted-path JSON slicing, and SHA-256 research evidence packaging for [`legends-empire`](https://github.com/avalonreset/legends-empire) and [`legends-firecrawl`](https://github.com/avalonreset/legends-firecrawl) |
@@ -163,11 +165,14 @@ legends-dataforseo serp "technical SEO" --location-code 2840
 }
 ```
 
-Explore all 53 routes, calculate preflight cost estimates (including 5x search-operator detection), search official provider documentation, or slice saved responses in milliseconds:
+Explore all 101 routes, preview AI/LLM scrapers and mentions offline, calculate preflight cost estimates (including 5x search-operator detection), search official provider documentation, or slice saved responses in milliseconds:
 
 ```sh
 legends-dataforseo routes
 legends-dataforseo estimate maps --tasks 9 --depth 100
+legends-dataforseo llm-scraper "best crm for agencies" --provider chatgpt --dry-run
+legends-dataforseo llm-mentions "technical seo" --endpoint target-metrics-lite --dry-run
+legends-dataforseo ai-mode "technical SEO" --mode html --expand-citations --dry-run
 legends-dataforseo demand "technical SEO" "local SEO"
 legends-dataforseo docs search "google maps task_post" --limit 3
 legends-dataforseo docs read serp/google/maps/task_post
@@ -224,9 +229,9 @@ Paid submissions are never placed inside automatic retry loops or switched betwe
 
 ```text
 Caller (Coding Agent, CLI, or Python App)
-  -> 53-route registry, 5x operator cost guard & offline preview
+  -> 101-route registry, 5x operator cost guard & offline --dry-run preview
   -> Single-request HTTPS v3 transport (no blind POST retries)
-  -> Decoy SERP detector (resolve_poisoned_results + AIO backstop) & /goto domain unmasker
+  -> Decoy SERP detector (resolve_poisoned_results + AIO backstop + SERP Truth Gate) & /goto unmasker
   -> Untouched JSON envelope on disk + SHA-256 evidence bank (`legends-dataforseo evidence`)
 ```
 
@@ -240,7 +245,7 @@ Caller (Coding Agent, CLI, or Python App)
 <br>
 
 - **Does `legends-dataforseo` make paid API calls by default?**
-  No. Named CLI commands (`serp`, `maps`, `business`, `demand`, `competitors`, `ranked-keywords`, `relevant-pages`) preview the request payload offline by default. Paid execution requires `--execute`, `--estimated-cost-usd`, and `--max-cost-usd` on the CLI, or `confirm=True` in Python.
+  No. Named CLI commands (`serp`, `ai-mode`, `llm-scraper`, `llm-responses`, `llm-mentions`, `maps`, `business`, `demand`, `competitors`, `ranked-keywords`, `relevant-pages`, `domain-tech`, `content-analysis`) preview the request payload and baseline cost offline by default (`--dry-run`). Paid execution requires `--execute`, `--estimated-cost-usd`, and `--max-cost-usd` on the CLI, or `confirm=True` in Python.
 - **What happens if Google returns a decoy SERP on a live organic pull?**
   Every organic pull enforces `resolve_poisoned_results: true`, checks the response against the `suspect_decoy` detector (including the AI Overview domain-overlap backstop), and raises `UnverifiedSerpError` (CLI exit code `2`) if the SERP remains unverified, preventing poisoned rankings from entering your reports or [`legends-firecrawl`](https://github.com/avalonreset/legends-firecrawl) `scrape-serp` pipelines.
 - **Do I need DataForSEO credentials to explore routes or run tests?**
@@ -254,7 +259,7 @@ Caller (Coding Agent, CLI, or Python App)
 
 ## Start here
 
-Paste the [agent handoff block](#top) at the top of this page into your coding agent, preview any of the 53 DataForSEO v3 routes offline, and run verified search intelligence with zero decoy SERPs and zero context bloat.
+Paste the [agent handoff block](#top) at the top of this page into your coding agent, preview any of the 101 DataForSEO v3 routes offline, and run verified search intelligence with zero decoy SERPs and zero context bloat.
 
 <p align="center"><a href="https://github.com/stars/avalonreset/lists/cto-legends"><img src="assets/cards/r1/slot-collection-star-shrine.svg" width="100%" alt="GitHub Star List: The complete cto-legends collection on one page. Bookmark or star the router and every module from a single GitHub list."></a></p>
 

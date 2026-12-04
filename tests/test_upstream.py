@@ -30,7 +30,7 @@ def serve(monkeypatch, data):
     monkeypatch.setattr(upstream, "_open", fetch)
 
 
-@pytest.mark.parametrize("version,commit,changed", [("3.1.1", upstream.BASELINE_COMMIT, False), ("3.1.2", "newcommit", True), ("3.1.1", None, True)])
+@pytest.mark.parametrize("version,commit,changed", [("3.1.4", upstream.BASELINE_COMMIT, False), ("3.1.5", "newcommit", True), ("3.1.4", None, True)])
 def test_baseline_detection(monkeypatch, version, commit, changed):
     serve(monkeypatch, {"name": "dataforseo-mcp-server", "version": version, "gitHead": commit})
     result = upstream.check_upstream()
@@ -54,7 +54,7 @@ def test_sanitized_failure(monkeypatch, capsys):
 
 
 def test_size_limit(monkeypatch):
-    serve(monkeypatch, {"name": "dataforseo-mcp-server", "version": "3.1.1"})
+    serve(monkeypatch, {"name": "dataforseo-mcp-server", "version": "3.1.4"})
     monkeypatch.setattr(upstream, "MAX_BYTES", 5)
     with pytest.raises(upstream.UpstreamError, match="size limit"):
         upstream.check_upstream()

@@ -11,7 +11,11 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .client import (MAX_RESPONSE_BYTES, ApiError, CredentialError, RouteError,
+from .client import (CONTENT_ANALYSIS_ENDPOINTS, LLM_MENTIONS_ENDPOINTS, MAX_RESPONSE_BYTES,
+                     ApiError, CredentialError, RouteError,
+                     _build_ai_mode_task, _build_content_analysis_task,
+                     _build_domain_technologies_task, _build_llm_mentions_task,
+                     _build_llm_responses_task, _build_llm_scraper_task,
                      _enforce_resolve, _is_organic_serp_request_path,
                      _organic_serp_operator_floor, _safe_local_path,
                      _task_has_operator, api_request, competitors, credential_status,
@@ -44,11 +48,13 @@ def _output_flags(parser):
 
 
 def _execution_flags(parser):
+    parser.add_argument("--dry-run", action="store_true",
+                        help="Preview exact v3 path, JSON body, and baseline estimate offline (default without --execute)")
     parser.add_argument("--execute", action="store_true", help="Confirm this request may incur charges")
     parser.add_argument("--estimated-cost-usd", type=float, help="Reviewed estimate for this entire request")
     parser.add_argument("--max-cost-usd", type=float, help="Local preflight ceiling; not a provider billing cap")
     parser.add_argument("--timeout", type=float, default=None,
-                        help="Seconds; default 300 for SERP paths (resolved pulls can take 66 s+), else 90")
+                        help="Seconds; default 300 for SERP, 180 for AI Optimization, else 90")
     _output_flags(parser)
 
 
@@ -118,11 +124,110 @@ def main(argv=None) -> int:
             command.add_argument("--item-limit", type=int, default=20 if name == "competitors" else 100,
                                  help="Maximum Lab items to request in task payload")
         _execution_flags(command)
+    ai_mode_cmd = sub.add_parser("ai-mode", help="Preview a Google AI Mode SERP task (advanced or html); --execute sends it")
+    ai_mode_cmd.add_argument("keyword", help="Search query (up to 700 characters)")
+    ai_mode_cmd.add_argument("--mode", choices=["advanced", "html"], default="advanced",
+                             help="Structured JSON ('advanced') or raw HTML ('html')")
+    ai_mode_cmd.add_argument("--language-code", default="en")
+    ai_mode_cmd.add_argument("--location-code", type=int, default=2840)
+    ai_mode_cmd.add_argument("--location-name", default=None)
+    ai_mode_cmd.add_argument("--location-coordinate", default=None)
+    ai_mode_cmd.add_argument("--device", choices=["desktop", "mobile"], default=None)
+    ai_mode_cmd.add_argument("--os", default=None)
+    ai_mode_cmd.add_argument("--expand-citations", action="store_true",
+                             help="Expand citation drawers in raw HTML output (html mode only)")
+    ai_mode_cmd.add_argument("--calculate-rectangles", action="store_true",
+                             help="Include SERP element bounding rectangles (advanced mode only)")
+    ai_mode_cmd.add_argument("--tag", default=None)
+    _execution_flags(ai_mode_cmd)
+
+    scraper_cmd = sub.add_parser("llm-scraper", help="Preview a ChatGPT or Gemini LLM Scraper task (advanced or html); --execute sends it")
+    scraper_cmd.add_argument("keyword", help="Query prompt for ChatGPT or Gemini search (up to 2000 characters)")
+    scraper_cmd.add_argument("--provider", choices=["chatgpt", "chat_gpt", "gemini"], default="chatgpt",
+                             help="Target AI search platform (default: chatgpt)")
+    scraper_cmd.add_argument("--mode", choices=["advanced", "html"], default="advanced",
+                             help="Structured JSON ('advanced') or raw HTML ('html')")
+    scraper_cmd.add_argument("--language-code", default="en")
+    scraper_cmd.add_argument("--location-code", type=int, default=2840)
+    scraper_cmd.add_argument("--location-name", default=None)
+    scraper_cmd.add_argument("--location-coordinate", default=None, help="Gemini LLM Scraper coordinate override")
+    scraper_cmd.add_argument("--force-web-search", action="store_true",
+                             help="Force web search retrieval (ChatGPT LLM Scraper only)")
+    scraper_cmd.add_argument("--expand-citations", action="store_true",
+                             help="Expand citation drawers in HTML output (html mode only)")
+    scraper_cmd.add_argument("--tag", default=None)
+    _execution_flags(scraper_cmd)
+
+    responses_cmd = sub.add_parser("llm-responses", help="Preview a live LLM Responses task across ChatGPT, Claude, Gemini, or Perplexity")
+    responses_cmd.add_argument("prompt", help="User prompt sent to the LLM")
+    responses_cmd.add_argument("--provider", choices=["chatgpt", "chat_gpt", "claude", "gemini", "perplexity"],
+                               default="chatgpt", help="LLM platform (default: chatgpt)")
+    responses_cmd.add_argument("--model-name", required=True,
+                               help="Provider model identifier (inspect free llm-models-<provider> routes)")
+    responses_cmd.add_argument("--max-output-tokens", type=int, default=None)
+    responses_cmd.add_argument("--temperature", type=float, default=None)
+    responses_cmd.add_argument("--top-p", type=float, default=None)
+    responses_cmd.add_argument("--web-search", action="store_true",
+                               help="Enable web search grounding (chatgpt, claude, gemini)")
+    responses_cmd.add_argument("--force-web-search", action="store_true",
+                               help="Force web search grounding (chatgpt, claude)")
+    responses_cmd.add_argument("--web-search-country", default=None,
+                               help="2-letter ISO country code for web search (chatgpt, claude, perplexity)")
+    responses_cmd.add_argument("--web-search-city", default=None,
+                               help="City name for web search (chatgpt, claude)")
+    responses_cmd.add_argument("--use-reasoning", action="store_true",
+                               help="Enable model reasoning mode (claude, gemini)")
+    responses_cmd.add_argument("--system-message", default=None)
+    responses_cmd.add_argument("--tag", default=None)
+    _execution_flags(responses_cmd)
+
+    mentions_cmd = sub.add_parser("llm-mentions", help="Preview an AI Optimization LLM Mentions task (full or _lite variants)")
+    mentions_cmd.add_argument("targets", nargs="+", help="One or more target keywords, domains, or URLs")
+    mentions_cmd.add_argument("--endpoint", choices=sorted(LLM_MENTIONS_ENDPOINTS), default="target-metrics-lite",
+                              help="LLM Mentions endpoint lane (default: target-metrics-lite)")
+    mentions_cmd.add_argument("--target-type", choices=["keyword", "domain", "url"], default="keyword",
+                              help="Entity kind for positional targets (default: keyword)")
+    mentions_cmd.add_argument("--platform", choices=["google", "chat_gpt", "chatgpt"], default=None,
+                              help="AI platform filter (omit for both google and chat_gpt)")
+    mentions_cmd.add_argument("--language-code", default="en")
+    mentions_cmd.add_argument("--location-code", type=int, default=2840)
+    mentions_cmd.add_argument("--location-name", default=None)
+    mentions_cmd.add_argument("--item-limit", type=int, default=None, help="Maximum returned rows (1..1000)")
+    mentions_cmd.add_argument("--offset", type=int, default=None, help="Result pagination offset")
+    mentions_cmd.add_argument("--date-from", default=None, help="Start date YYYY-MM-DD (historical/timeseries)")
+    mentions_cmd.add_argument("--date-to", default=None, help="End date YYYY-MM-DD (historical/timeseries)")
+    mentions_cmd.add_argument("--group-range", choices=["day", "week", "month", "year"], default=None,
+                              help="Timeseries delta/new-lost interval")
+    mentions_cmd.add_argument("--links-scope", choices=["sources", "search_results"], default=None,
+                              help="Link extraction scope for top-domains / top-pages endpoints")
+    mentions_cmd.add_argument("--tag", default=None)
+    _execution_flags(mentions_cmd)
+
+    domain_tech_cmd = sub.add_parser("domain-tech", help="Preview a Domain Analytics Technologies lookup for a target domain")
+    domain_tech_cmd.add_argument("target", help="Target domain name or URL")
+    _execution_flags(domain_tech_cmd)
+
+    content_cmd = sub.add_parser("content-analysis", help="Preview a Content Analysis citation/sentiment/trends task")
+    content_cmd.add_argument("keyword", nargs="?", default=None,
+                             help="Target keyword (omit when using --endpoint category-trends)")
+    content_cmd.add_argument("--endpoint", choices=sorted(CONTENT_ANALYSIS_ENDPOINTS), default="summary",
+                             help="Content Analysis endpoint lane (default: summary)")
+    content_cmd.add_argument("--category-code", type=int, default=None,
+                             help="Google category code (required for category-trends)")
+    content_cmd.add_argument("--date-from", default=None, help="Start date YYYY-MM-DD (phrase-trends/category-trends)")
+    content_cmd.add_argument("--date-to", default=None, help="End date YYYY-MM-DD (phrase-trends/category-trends)")
+    content_cmd.add_argument("--date-group", choices=["day", "week", "month"], default=None,
+                             help="Trend grouping interval (default: month)")
+    content_cmd.add_argument("--item-limit", type=int, default=None, help="Maximum citations returned (search only)")
+    content_cmd.add_argument("--tag", default=None)
+    _execution_flags(content_cmd)
+
     view = sub.add_parser("view", help="Inspect saved JSON locally without another API request")
     view.add_argument("file", type=Path)
     _output_flags(view)
     wait = sub.add_parser("wait", help="Retrieve an existing task with bounded GET polling; never submits")
     wait.add_argument("path")
+    wait.add_argument("--dry-run", action="store_true", help="Preview retrieval parameters offline (default without --execute)")
     wait.add_argument("--execute", action="store_true", help="Start bounded retrieval; otherwise preview")
     wait.add_argument("--attempts", type=int, default=5)
     wait.add_argument("--interval", type=float, default=5)
@@ -184,6 +289,8 @@ def _run(args):
             raise ValueError("Input file exceeds maximum size limit.")
         return json.loads(target.read_text(encoding="utf-8-sig"))
     elif args.command == "wait":
+        if getattr(args, "dry_run", False) and args.execute:
+            raise RouteError("--dry-run and --execute cannot be combined.")
         path = retrieval_path(args.path)
         if not args.execute:
             return {"preview": True, "path": path, "method": "GET", "max_attempts": args.attempts,
@@ -228,6 +335,9 @@ def _run(args):
                 raise ApiError("Live authentication probe did not succeed.")
             result.update(live=True, status_code=response["status_code"], cost=response.get("cost"))
     else:
+        if getattr(args, "dry_run", False) and getattr(args, "execute", False):
+            raise RouteError("--dry-run and --execute cannot be combined.")
+        route_name: str | None = None
         if args.command == "call":
             path = normalize_path(args.path)
             if args.body_file:
@@ -238,7 +348,87 @@ def _run(args):
             else:
                 payload = None
             method = args.method or ("POST" if payload is not None else "GET")
+        elif args.command == "ai-mode":
+            route_name, task = _build_ai_mode_task(
+                args.keyword,
+                location_code=args.location_code,
+                location_name=args.location_name,
+                location_coordinate=args.location_coordinate,
+                language_code=args.language_code,
+                device=args.device,
+                os=args.os,
+                mode=args.mode,
+                expand_citations=True if args.expand_citations else None,
+                calculate_rectangles=True if args.calculate_rectangles else None,
+                tag=args.tag,
+            )
+            path, payload, method = route_for(route_name)["path"], [task], "POST"
+        elif args.command == "llm-scraper":
+            route_name, task = _build_llm_scraper_task(
+                args.keyword,
+                provider=args.provider,
+                mode=args.mode,
+                location_code=args.location_code,
+                location_name=args.location_name,
+                location_coordinate=args.location_coordinate,
+                language_code=args.language_code,
+                force_web_search=True if args.force_web_search else None,
+                expand_citations=True if args.expand_citations else None,
+                tag=args.tag,
+            )
+            path, payload, method = route_for(route_name)["path"], [task], "POST"
+        elif args.command == "llm-responses":
+            route_name, task = _build_llm_responses_task(
+                args.prompt,
+                provider=args.provider,
+                model_name=args.model_name,
+                max_output_tokens=args.max_output_tokens,
+                temperature=args.temperature,
+                top_p=args.top_p,
+                web_search=True if args.web_search else None,
+                force_web_search=True if args.force_web_search else None,
+                web_search_country_iso_code=args.web_search_country,
+                web_search_city=args.web_search_city,
+                use_reasoning=True if args.use_reasoning else None,
+                system_message=args.system_message,
+                tag=args.tag,
+            )
+            path, payload, method = route_for(route_name)["path"], [task], "POST"
+        elif args.command == "llm-mentions":
+            route_name, task = _build_llm_mentions_task(
+                args.targets,
+                endpoint=args.endpoint,
+                target_type=args.target_type,
+                platform=args.platform,
+                location_code=args.location_code,
+                location_name=args.location_name,
+                language_code=args.language_code,
+                limit=args.item_limit,
+                offset=args.offset,
+                date_from=args.date_from,
+                date_to=args.date_to,
+                group_range=args.group_range,
+                links_scope=args.links_scope,
+                tag=args.tag,
+            )
+            path, payload, method = route_for(route_name)["path"], [task], "POST"
+        elif args.command == "domain-tech":
+            route_name, task = _build_domain_technologies_task(args.target)
+            path, payload, method = route_for(route_name)["path"], [task], "POST"
+        elif args.command == "content-analysis":
+            route_name, task = _build_content_analysis_task(
+                args.keyword,
+                endpoint=args.endpoint,
+                category_code=args.category_code,
+                date_from=args.date_from,
+                date_to=args.date_to,
+                date_group=args.date_group,
+                limit=args.item_limit,
+                tag=args.tag,
+            )
+            path, payload, method = route_for(route_name)["path"], [task], "POST"
         else:
+            route_name = args.command
             path = route_for(args.command)["path"]
             task = {"language_code": args.language_code}
             if args.command == "demand":
@@ -303,6 +493,23 @@ def _run(args):
                 preview_body, _ = _enforce_resolve(payload)
             result = {"preview": True, "path": path, "method": method, "body": preview_body,
                       "estimated_cost_usd": args.estimated_cost_usd, "max_cost_usd": args.max_cost_usd}
+            if route_name is not None:
+                result["route"] = route_name
+                if (
+                    method == "POST"
+                    and _is_organic_serp_request_path(standard_path)
+                    and isinstance(preview_body, list)
+                    and preview_body
+                    and all(isinstance(t, dict) for t in preview_body)
+                ):
+                    floor_usd, _ = _organic_serp_operator_floor(standard_path, preview_body)
+                    result["baseline_cost_usd"] = floor_usd
+                else:
+                    est_depth = int(preview_body[0].get("depth") or 0) if isinstance(preview_body, list) and preview_body and isinstance(preview_body[0], dict) else 0
+                    est_items = int(preview_body[0].get("limit") or 0) if isinstance(preview_body, list) and preview_body and isinstance(preview_body[0], dict) else 0
+                    est = estimate_cost(route_name, tasks=1, depth=est_depth, items=est_items)
+                    if est["estimated_cost_usd"] is not None:
+                        result["baseline_cost_usd"] = est["estimated_cost_usd"]
             if args.command == "serp":
                 result["truth_gate"] = {
                     "consensus_provider": getattr(args, "consensus_provider", "firecrawl"),

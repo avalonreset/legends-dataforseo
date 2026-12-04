@@ -119,17 +119,24 @@ class DoctorUnittestSuite(unittest.TestCase):
         cli_doc = (root / "docs" / "CLI.md").read_text(encoding="utf-8")
         api_doc = (root / "docs" / "API.md").read_text(encoding="utf-8")
         for subcommand in (
-            "doctor", "routes", "route", "estimate", "serp", "demand",
-            "competitors", "ranked-keywords", "relevant-pages", "maps",
-            "business", "call", "view", "wait", "docs", "evidence",
+            "doctor", "routes", "route", "estimate", "serp", "ai-mode",
+            "llm-scraper", "llm-responses", "llm-mentions", "demand",
+            "competitors", "ranked-keywords", "relevant-pages", "domain-tech",
+            "content-analysis", "maps", "business", "call", "view", "wait",
+            "docs", "evidence",
         ):
             self.assertIn(subcommand, cli_doc)
         for flag in (
-            "--location-name", "--device", "--os", "--max-poison-retries",
+            "--dry-run", "--location-name", "--device", "--os", "--max-poison-retries",
             "--labs-fallback", "--item-limit", "--keyword", "--no-resolve-poisoned",
             "--allow-unverified", "--verify-no-swap", "--resolve-goto-urls",
             "--no-resolve-goto-urls", "--consensus-provider", "--country",
-            "--local-maps-check",
+            "--local-maps-check", "--mode", "--provider", "--model-name",
+            "--endpoint", "--target-type", "--platform", "--force-web-search",
+            "--expand-citations", "--calculate-rectangles", "--web-search",
+            "--web-search-country", "--web-search-city", "--use-reasoning",
+            "--date-from", "--date-to", "--group-range", "--links-scope",
+            "--category-code", "--date-group",
         ):
             self.assertIn(flag, cli_doc)
         for export_name in legends_dataforseo.__all__:

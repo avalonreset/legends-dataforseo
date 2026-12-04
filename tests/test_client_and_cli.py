@@ -89,11 +89,11 @@ NEW_ROUTES = {
 }
 
 
-def test_route_catalog_has_53_unique_routes_with_uniform_schema():
+def test_route_catalog_has_101_unique_routes_with_uniform_schema():
     routes = load_routes()["routes"]
-    assert len(routes) == 53
+    assert len(routes) == 101
     names = [r["name"] for r in routes]
-    assert len(set(names)) == 53
+    assert len(set(names)) == 101
     keys = {"name", "aliases", "kind", "method", "path", "family", "section", "mode", "charged", "summary",
             "estimate"}
     for route in routes:
@@ -114,9 +114,9 @@ def test_new_v3_routes_match_catalog_spec():
 
 def test_cli_lists_and_previews_new_routes(capsys):
     assert cli.main(["routes"]) == 0
-    assert len(json.loads(capsys.readouterr().out)["routes"]) == 53
+    assert len(json.loads(capsys.readouterr().out)["routes"]) == 101
     assert cli.main(["doctor"]) == 0
-    assert json.loads(capsys.readouterr().out)["routes"] == 53
+    assert json.loads(capsys.readouterr().out)["routes"] == 101
     assert cli.main(["route", "llm-responses-claude"]) == 0
     assert json.loads(capsys.readouterr().out)["path"] == "/ai_optimization/claude/llm_responses/live"
     assert cli.main(["call", "/v3/on_page/lighthouse/live/json"]) == 0

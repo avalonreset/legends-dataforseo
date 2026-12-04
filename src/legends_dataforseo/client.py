@@ -364,8 +364,23 @@ def api_request(
         raise RouteError("Live SERP requests accept one task per call.")
     if verb == "POST" and standard_path.startswith("/serp/") and standard_path.endswith("/task_post") and len(payload) > 100:
         raise RouteError("SERP queue requests accept at most 100 tasks per call.")
+    if (
+        verb == "POST"
+        and standard_path.startswith("/ai_optimization/")
+        and ("/live/" in standard_path or standard_path.endswith("/live"))
+        and not standard_path.startswith("/ai_optimization/ai_keyword_data/")
+        and len(payload) != 1
+    ):
+        raise RouteError("Live AI Optimization scraper, response, and mentions requests accept one task per call.")
+    if verb == "POST" and standard_path.startswith("/ai_optimization/") and standard_path.endswith("/task_post") and len(payload) > 100:
+        raise RouteError("AI Optimization queue requests accept at most 100 tasks per call.")
     if timeout is None:
-        timeout = SERP_TIMEOUT_S if standard_path.startswith("/serp/") else 90.0
+        if standard_path.startswith("/serp/"):
+            timeout = SERP_TIMEOUT_S
+        elif standard_path.startswith("/ai_optimization/"):
+            timeout = AI_TIMEOUT_S
+        else:
+            timeout = 90.0
     timeout = _money(timeout, "timeout")
     if timeout == 0:
         raise ValueError("timeout must be positive")
@@ -450,6 +465,35 @@ def api_request(
 
 # Resolved pulls can take 66 s+; never let a timeout turn protection into a transport error.
 SERP_TIMEOUT_S = 300.0
+# Live AI Optimization scraper, response, and mentions calls are documented at up to 120 s execution time.
+AI_TIMEOUT_S = 180.0
+LLM_SCRAPER_PROVIDERS = ("chatgpt", "gemini")
+LLM_RESPONSE_PROVIDERS = ("chatgpt", "claude", "gemini", "perplexity")
+LLM_MENTIONS_ENDPOINTS: dict[str, str] = {
+    "search": "mentions",
+    "target-metrics": "llm-mentions-aggregated",
+    "target-metrics-lite": "llm-mentions-target-metrics-lite",
+    "multi-target": "llm-mentions-multi-target",
+    "top-domains": "llm-mentions-top-domains",
+    "top-domains-lite": "llm-mentions-top-domains-lite",
+    "top-pages": "llm-mentions-top-pages",
+    "top-pages-lite": "llm-mentions-top-pages-lite",
+    "top-brands": "llm-mentions-top-brands",
+    "top-brands-lite": "llm-mentions-top-brands-lite",
+    "top-brand-categories": "llm-mentions-top-brand-categories",
+    "top-brand-categories-lite": "llm-mentions-top-brand-categories-lite",
+    "historical": "llm-mentions-historical",
+    "timeseries-delta": "llm-mentions-timeseries-delta",
+    "timeseries-new-lost": "llm-mentions-timeseries-new-lost",
+}
+CONTENT_ANALYSIS_ENDPOINTS: dict[str, str] = {
+    "search": "content-search",
+    "summary": "content-summary",
+    "sentiment": "content-sentiment",
+    "rating-distribution": "content-rating-distribution",
+    "phrase-trends": "content-phrase-trends",
+    "category-trends": "content-category-trends",
+}
 # Requests that must carry resolve_poisoned_results (live pulls and standard-queue task_post).
 _ORGANIC_REQUEST_RE = re.compile(r"^/serp/google/organic/(?:live/(?:advanced|regular|html)|task_post)$")
 # Responses that carry organic items to normalize and stamp (live pulls and standard-queue task_get).
@@ -1389,6 +1433,7 @@ def competitors(
     location_code: int = 2840,
     language_code: str = "en",
     limit: int = 20,
+    filters: list[Any] | None = None,
     **request_options: Any,
 ) -> dict[str, Any]:
     """One DataForSEO Labs SERP competitors live task across a keyword list."""
@@ -1396,11 +1441,14 @@ def competitors(
         raise RouteError("keywords must be a nonempty list of strings.")
     if type(limit) is not int or limit < 1 or limit > 1000:
         raise ValueError("limit must be an integer between 1 and 1000")
-    return api_request(
-        route_for("competitors")["path"],
-        [{"keywords": keywords, "location_code": location_code, "language_code": language_code, "limit": limit}],
-        **request_options,
-    )
+    task: dict[str, Any] = {
+        "keywords": keywords, "location_code": location_code, "language_code": language_code, "limit": limit,
+    }
+    if filters is not None:
+        if not isinstance(filters, list) or not filters:
+            raise RouteError("filters must be a nonempty list when supplied.")
+        task["filters"] = filters
+    return api_request(route_for("competitors")["path"], [task], **request_options)
 
 
 def _normalize_target_domain(target: str) -> str:
@@ -1422,17 +1470,21 @@ def ranked_keywords(
     location_code: int = 2840,
     language_code: str = "en",
     limit: int = 100,
+    filters: list[Any] | None = None,
     **request_options: Any,
 ) -> dict[str, Any]:
     """One DataForSEO Labs ranked keywords live task for a target domain."""
     domain = _normalize_target_domain(target)
     if type(limit) is not int or limit < 1 or limit > 1000:
         raise ValueError("limit must be an integer between 1 and 1000")
-    return api_request(
-        route_for("ranked-keywords")["path"],
-        [{"target": domain, "location_code": location_code, "language_code": language_code, "limit": limit}],
-        **request_options,
-    )
+    task: dict[str, Any] = {
+        "target": domain, "location_code": location_code, "language_code": language_code, "limit": limit,
+    }
+    if filters is not None:
+        if not isinstance(filters, list) or not filters:
+            raise RouteError("filters must be a nonempty list when supplied.")
+        task["filters"] = filters
+    return api_request(route_for("ranked-keywords")["path"], [task], **request_options)
 
 
 def relevant_pages(
@@ -1441,17 +1493,21 @@ def relevant_pages(
     location_code: int = 2840,
     language_code: str = "en",
     limit: int = 100,
+    filters: list[Any] | None = None,
     **request_options: Any,
 ) -> dict[str, Any]:
     """One DataForSEO Labs relevant pages live task for a target domain."""
     domain = _normalize_target_domain(target)
     if type(limit) is not int or limit < 1 or limit > 1000:
         raise ValueError("limit must be an integer between 1 and 1000")
-    return api_request(
-        route_for("relevant-pages")["path"],
-        [{"target": domain, "location_code": location_code, "language_code": language_code, "limit": limit}],
-        **request_options,
-    )
+    task: dict[str, Any] = {
+        "target": domain, "location_code": location_code, "language_code": language_code, "limit": limit,
+    }
+    if filters is not None:
+        if not isinstance(filters, list) or not filters:
+            raise RouteError("filters must be a nonempty list when supplied.")
+        task["filters"] = filters
+    return api_request(route_for("relevant-pages")["path"], [task], **request_options)
 
 
 def maps(keyword: str, *, location_coordinate: str, language_code: str = "en",
@@ -1493,6 +1549,742 @@ def business(
     if tag is not None:
         task["tag"] = tag
     return api_request(route_for("business")["path"], [task], **request_options)
+
+
+def _validate_iso_date(value: Any, name: str) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value.strip()):
+        raise RouteError(f"{name} must be an ISO date in YYYY-MM-DD format.")
+    cleaned = value.strip()
+    try:
+        datetime.strptime(cleaned, "%Y-%m-%d")
+    except ValueError:
+        raise RouteError(f"{name} is not a valid calendar date.") from None
+    return cleaned
+
+
+def _validate_tag(tag: Any) -> str:
+    if not isinstance(tag, str) or not tag.strip() or len(tag) > 255:
+        raise RouteError("tag must be a nonempty string of at most 255 characters.")
+    return tag
+
+
+def _validate_http_url(url: Any) -> str:
+    if not isinstance(url, str) or not url.strip():
+        raise RouteError("url target must be a valid http(s) URL.")
+    cleaned = url.strip()
+    parsed = urlsplit(cleaned)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise RouteError("url target must be a valid http(s) URL.")
+    return cleaned
+
+
+def _build_ai_mode_task(
+    keyword: str,
+    *,
+    location_code: int | None = 2840,
+    location_name: str | None = None,
+    location_coordinate: str | None = None,
+    language_code: str = "en",
+    device: str | None = None,
+    os: str | None = None,
+    mode: str = "advanced",
+    expand_citations: bool | None = None,
+    calculate_rectangles: bool | None = None,
+    tag: str | None = None,
+) -> tuple[str, dict[str, Any]]:
+    if not isinstance(keyword, str) or not keyword.strip():
+        raise RouteError("keyword must be a nonempty string.")
+    if len(keyword) > 700:
+        raise RouteError("Google AI Mode keyword must be at most 700 characters.")
+    if not isinstance(mode, str) or mode.strip().lower() not in ("advanced", "html"):
+        raise RouteError("mode must be 'advanced' or 'html'.")
+    norm_mode = mode.strip().lower()
+    if device is not None and device not in ("desktop", "mobile"):
+        raise RouteError("device must be 'desktop' or 'mobile'.")
+    if expand_citations is not None:
+        if type(expand_citations) is not bool:
+            raise ValueError("expand_citations must be a boolean or None")
+        if norm_mode != "html":
+            raise RouteError("expand_citations is only supported when mode='html'.")
+    if calculate_rectangles is not None:
+        if type(calculate_rectangles) is not bool:
+            raise ValueError("calculate_rectangles must be a boolean or None")
+        if norm_mode != "advanced":
+            raise RouteError("calculate_rectangles is only supported when mode='advanced'.")
+    if location_code is not None and (type(location_code) is not int or location_code < 1):
+        raise ValueError("location_code must be a positive integer")
+    if not isinstance(language_code, str) or not language_code.strip():
+        raise RouteError("language_code must be a nonempty string.")
+    task: dict[str, Any] = {"keyword": keyword, "language_code": language_code.strip()}
+    if location_coordinate is not None:
+        if not isinstance(location_coordinate, str) or not location_coordinate.strip():
+            raise RouteError("location_coordinate must be a nonempty string.")
+        task["location_coordinate"] = location_coordinate.strip()
+    elif location_name is not None:
+        if not isinstance(location_name, str) or not location_name.strip():
+            raise RouteError("location_name must be a nonempty string.")
+        task["location_name"] = location_name.strip()
+    else:
+        task["location_code"] = 2840 if location_code is None else location_code
+    if device is not None:
+        task["device"] = device
+    if os is not None:
+        task["os"] = os
+    if expand_citations is not None:
+        task["expand_citations"] = expand_citations
+    if calculate_rectangles is not None:
+        task["calculate_rectangles"] = calculate_rectangles
+    if tag is not None:
+        task["tag"] = _validate_tag(tag)
+    route_name = "ai-mode" if norm_mode == "advanced" else "ai-mode-html"
+    return route_name, task
+
+
+def ai_mode(
+    keyword: str,
+    *,
+    location_code: int | None = 2840,
+    location_name: str | None = None,
+    location_coordinate: str | None = None,
+    language_code: str = "en",
+    device: str | None = None,
+    os: str | None = None,
+    mode: str = "advanced",
+    expand_citations: bool | None = None,
+    calculate_rectangles: bool | None = None,
+    tag: str | None = None,
+    **request_options: Any,
+) -> dict[str, Any]:
+    """One Google AI Mode live task (`mode='advanced'` or `mode='html'`)."""
+    route_name, task = _build_ai_mode_task(
+        keyword,
+        location_code=location_code,
+        location_name=location_name,
+        location_coordinate=location_coordinate,
+        language_code=language_code,
+        device=device,
+        os=os,
+        mode=mode,
+        expand_citations=expand_citations,
+        calculate_rectangles=calculate_rectangles,
+        tag=tag,
+    )
+    return api_request(route_for(route_name)["path"], [task], **request_options)
+
+
+def _normalize_scraper_provider(provider: Any) -> str:
+    if not isinstance(provider, str):
+        raise RouteError("provider must be 'chatgpt' or 'gemini'.")
+    cleaned = provider.strip().lower().replace("_", "")
+    if cleaned == "chatgpt":
+        return "chatgpt"
+    if cleaned == "gemini":
+        return "gemini"
+    raise RouteError("provider must be 'chatgpt' or 'gemini'.")
+
+
+def _build_llm_scraper_task(
+    keyword: str,
+    *,
+    provider: str = "chatgpt",
+    mode: str = "advanced",
+    location_code: int | None = 2840,
+    location_name: str | None = None,
+    location_coordinate: str | None = None,
+    language_code: str = "en",
+    force_web_search: bool | None = None,
+    expand_citations: bool | None = None,
+    tag: str | None = None,
+) -> tuple[str, dict[str, Any]]:
+    if not isinstance(keyword, str) or not keyword.strip():
+        raise RouteError("keyword must be a nonempty string.")
+    if len(keyword) > 2000:
+        raise RouteError("LLM Scraper keyword must be at most 2000 characters.")
+    norm_provider = _normalize_scraper_provider(provider)
+    if not isinstance(mode, str) or mode.strip().lower() not in ("advanced", "html"):
+        raise RouteError("mode must be 'advanced' or 'html'.")
+    norm_mode = mode.strip().lower()
+    if location_coordinate is not None and norm_provider != "gemini":
+        raise RouteError("location_coordinate is only supported for provider='gemini'.")
+    if force_web_search is not None:
+        if type(force_web_search) is not bool:
+            raise ValueError("force_web_search must be a boolean or None")
+        if norm_provider != "chatgpt":
+            raise RouteError("force_web_search is only supported for provider='chatgpt'.")
+    if expand_citations is not None:
+        if type(expand_citations) is not bool:
+            raise ValueError("expand_citations must be a boolean or None")
+        if norm_mode != "html":
+            raise RouteError("expand_citations is only supported when mode='html'.")
+    if location_code is not None and (type(location_code) is not int or location_code < 1):
+        raise ValueError("location_code must be a positive integer")
+    if not isinstance(language_code, str) or not language_code.strip():
+        raise RouteError("language_code must be a nonempty string.")
+    task: dict[str, Any] = {"keyword": keyword, "language_code": language_code.strip()}
+    if location_coordinate is not None:
+        if not isinstance(location_coordinate, str) or not location_coordinate.strip():
+            raise RouteError("location_coordinate must be a nonempty string.")
+        task["location_coordinate"] = location_coordinate.strip()
+    elif location_name is not None:
+        if not isinstance(location_name, str) or not location_name.strip():
+            raise RouteError("location_name must be a nonempty string.")
+        task["location_name"] = location_name.strip()
+    else:
+        task["location_code"] = 2840 if location_code is None else location_code
+    if force_web_search is not None:
+        task["force_web_search"] = force_web_search
+    if expand_citations is not None:
+        task["expand_citations"] = expand_citations
+    if tag is not None:
+        task["tag"] = _validate_tag(tag)
+    suffix = "" if norm_mode == "advanced" else "-html"
+    route_name = f"llm-scraper-{norm_provider}{suffix}"
+    return route_name, task
+
+
+def llm_scraper(
+    keyword: str,
+    *,
+    provider: str = "chatgpt",
+    mode: str = "advanced",
+    location_code: int | None = 2840,
+    location_name: str | None = None,
+    location_coordinate: str | None = None,
+    language_code: str = "en",
+    force_web_search: bool | None = None,
+    expand_citations: bool | None = None,
+    tag: str | None = None,
+    **request_options: Any,
+) -> dict[str, Any]:
+    """One live AI Optimization LLM Scraper task (ChatGPT or Gemini; advanced or html)."""
+    route_name, task = _build_llm_scraper_task(
+        keyword,
+        provider=provider,
+        mode=mode,
+        location_code=location_code,
+        location_name=location_name,
+        location_coordinate=location_coordinate,
+        language_code=language_code,
+        force_web_search=force_web_search,
+        expand_citations=expand_citations,
+        tag=tag,
+    )
+    return api_request(route_for(route_name)["path"], [task], **request_options)
+
+
+def _normalize_response_provider(provider: Any) -> str:
+    if not isinstance(provider, str):
+        raise RouteError("provider must be one of chatgpt, claude, gemini, perplexity.")
+    cleaned = provider.strip().lower().replace("_", "")
+    if cleaned in LLM_RESPONSE_PROVIDERS:
+        return cleaned
+    raise RouteError("provider must be one of chatgpt, claude, gemini, perplexity.")
+
+
+def _build_llm_responses_task(
+    user_prompt: str,
+    *,
+    provider: str = "chatgpt",
+    model_name: str,
+    max_output_tokens: int | None = None,
+    temperature: float | None = None,
+    top_p: float | None = None,
+    web_search: bool | None = None,
+    force_web_search: bool | None = None,
+    web_search_country_iso_code: str | None = None,
+    web_search_city: str | None = None,
+    system_message: str | None = None,
+    message_chain: list[dict[str, Any]] | None = None,
+    use_reasoning: bool | None = None,
+    tag: str | None = None,
+) -> tuple[str, dict[str, Any]]:
+    if not isinstance(user_prompt, str) or not user_prompt.strip():
+        raise RouteError("user_prompt must be a nonempty string.")
+    norm_provider = _normalize_response_provider(provider)
+    if not isinstance(model_name, str) or not model_name.strip():
+        raise RouteError("model_name must be a nonempty string (query llm-models-<provider> for valid ids).")
+    task: dict[str, Any] = {"user_prompt": user_prompt, "model_name": model_name.strip()}
+    if max_output_tokens is not None:
+        if type(max_output_tokens) is not int or max_output_tokens < 1:
+            raise ValueError("max_output_tokens must be a positive integer")
+        task["max_output_tokens"] = max_output_tokens
+    if temperature is not None:
+        if isinstance(temperature, bool) or not isinstance(temperature, (int, float)) or not math.isfinite(float(temperature)) or not 0.0 <= float(temperature) <= 2.0:
+            raise ValueError("temperature must be a finite number between 0 and 2")
+        task["temperature"] = float(temperature)
+    if top_p is not None:
+        if isinstance(top_p, bool) or not isinstance(top_p, (int, float)) or not math.isfinite(float(top_p)) or not 0.0 <= float(top_p) <= 1.0:
+            raise ValueError("top_p must be a finite number between 0 and 1")
+        task["top_p"] = float(top_p)
+    if web_search is not None:
+        if type(web_search) is not bool:
+            raise ValueError("web_search must be a boolean or None")
+        if norm_provider == "perplexity":
+            raise RouteError("web_search is not accepted by provider='perplexity' (Perplexity always searches).")
+        task["web_search"] = web_search
+    if force_web_search is not None:
+        if type(force_web_search) is not bool:
+            raise ValueError("force_web_search must be a boolean or None")
+        if norm_provider not in ("chatgpt", "claude"):
+            raise RouteError("force_web_search is only supported for provider='chatgpt' or 'claude'.")
+        task["force_web_search"] = force_web_search
+    if web_search_country_iso_code is not None:
+        if norm_provider == "gemini":
+            raise RouteError("web_search_country_iso_code is not supported for provider='gemini'.")
+        if not isinstance(web_search_country_iso_code, str) or not re.fullmatch(r"[A-Za-z]{2}", web_search_country_iso_code.strip()):
+            raise RouteError("web_search_country_iso_code must be a 2-letter ASCII ISO code.")
+        task["web_search_country_iso_code"] = web_search_country_iso_code.strip().upper()
+    if web_search_city is not None:
+        if norm_provider not in ("chatgpt", "claude"):
+            raise RouteError("web_search_city is only supported for provider='chatgpt' or 'claude'.")
+        if not isinstance(web_search_city, str) or not web_search_city.strip():
+            raise RouteError("web_search_city must be a nonempty string.")
+        task["web_search_city"] = web_search_city.strip()
+    if use_reasoning is not None:
+        if type(use_reasoning) is not bool:
+            raise ValueError("use_reasoning must be a boolean or None")
+        if norm_provider not in ("claude", "gemini"):
+            raise RouteError("use_reasoning is only supported for provider='claude' or 'gemini'.")
+        task["use_reasoning"] = use_reasoning
+    if system_message is not None:
+        if not isinstance(system_message, str) or not system_message.strip():
+            raise RouteError("system_message must be a nonempty string.")
+        task["system_message"] = system_message
+    if message_chain is not None:
+        if not isinstance(message_chain, list) or not message_chain or any(not isinstance(m, dict) for m in message_chain):
+            raise RouteError("message_chain must be a nonempty list of message objects.")
+        task["message_chain"] = message_chain
+    if tag is not None:
+        task["tag"] = _validate_tag(tag)
+    return f"llm-responses-{norm_provider}", task
+
+
+def llm_responses(
+    user_prompt: str,
+    *,
+    provider: str = "chatgpt",
+    model_name: str,
+    max_output_tokens: int | None = None,
+    temperature: float | None = None,
+    top_p: float | None = None,
+    web_search: bool | None = None,
+    force_web_search: bool | None = None,
+    web_search_country_iso_code: str | None = None,
+    web_search_city: str | None = None,
+    system_message: str | None = None,
+    message_chain: list[dict[str, Any]] | None = None,
+    use_reasoning: bool | None = None,
+    tag: str | None = None,
+    **request_options: Any,
+) -> dict[str, Any]:
+    """One live AI Optimization LLM Responses task (ChatGPT, Claude, Gemini, or Perplexity)."""
+    route_name, task = _build_llm_responses_task(
+        user_prompt,
+        provider=provider,
+        model_name=model_name,
+        max_output_tokens=max_output_tokens,
+        temperature=temperature,
+        top_p=top_p,
+        web_search=web_search,
+        force_web_search=force_web_search,
+        web_search_country_iso_code=web_search_country_iso_code,
+        web_search_city=web_search_city,
+        system_message=system_message,
+        message_chain=message_chain,
+        use_reasoning=use_reasoning,
+        tag=tag,
+    )
+    return api_request(route_for(route_name)["path"], [task], **request_options)
+
+
+def _normalize_llm_mentions_entities(target: Any, target_type: str = "keyword") -> list[dict[str, Any]]:
+    if target_type not in ("keyword", "domain", "url"):
+        raise RouteError("target_type must be 'keyword', 'domain', or 'url'.")
+    if isinstance(target, str):
+        items: list[Any] = [target]
+    elif isinstance(target, (list, tuple)) and target:
+        items = list(target)
+    else:
+        raise RouteError("target must be a nonempty string or nonempty list of strings/entity objects.")
+    entities: list[dict[str, Any]] = []
+    for item in items:
+        if isinstance(item, str):
+            val = item.strip()
+            if not val:
+                raise RouteError("target entries must be nonempty strings.")
+            if target_type == "domain":
+                entities.append({"domain": _normalize_target_domain(val)})
+            elif target_type == "url":
+                entities.append({"url": _validate_http_url(val)})
+            else:
+                entities.append({"keyword": val})
+        elif isinstance(item, dict):
+            ent = dict(item)
+            present = [k for k in ("keyword", "domain", "url") if ent.get(k) is not None]
+            if len(present) != 1:
+                raise RouteError("Each target entity object must specify exactly one of keyword, domain, or url.")
+            if "domain" in present:
+                ent["domain"] = _normalize_target_domain(ent["domain"])
+            elif "url" in present:
+                ent["url"] = _validate_http_url(ent["url"])
+            elif not isinstance(ent["keyword"], str) or not ent["keyword"].strip():
+                raise RouteError("target keyword must be a nonempty string.")
+            entities.append(ent)
+        else:
+            raise RouteError("target entries must be strings or entity dicts.")
+    return entities
+
+
+def _normalize_llm_mentions_multi_targets(target: Any, target_type: str = "keyword") -> list[dict[str, Any]]:
+    if isinstance(target, dict) and target:
+        out: list[dict[str, Any]] = []
+        for key, val in target.items():
+            if not isinstance(key, str) or not key.strip():
+                raise RouteError("multi-target keys must be nonempty strings.")
+            out.append({"key": key.strip(), "target": _normalize_llm_mentions_entities(val, target_type)})
+        return out
+    if isinstance(target, (list, tuple)) and target:
+        out = []
+        seen_keys: set[str] = set()
+        for idx, item in enumerate(target):
+            if isinstance(item, dict) and "key" in item and "target" in item:
+                key = item["key"]
+                if not isinstance(key, str) or not key.strip():
+                    raise RouteError("multi-target entries require a nonempty string 'key'.")
+                norm_key = key.strip()
+                if norm_key in seen_keys:
+                    raise RouteError(f"Duplicate multi-target key: {norm_key}")
+                seen_keys.add(norm_key)
+                out.append({"key": norm_key, "target": _normalize_llm_mentions_entities(item["target"], target_type)})
+            elif isinstance(item, str) and item.strip():
+                raw = item.strip()
+                slug = re.sub(r"[^a-z0-9]+", "_", raw.lower()).strip("_") or f"target_{idx + 1}"
+                if slug in seen_keys:
+                    slug = f"{slug}_{idx + 1}"
+                seen_keys.add(slug)
+                out.append({"key": slug, "target": _normalize_llm_mentions_entities(raw, target_type)})
+            else:
+                raise RouteError("multi-target entries must be strings or {'key': ..., 'target': [...]} objects.")
+        return out
+    raise RouteError("multi-target requires a nonempty list of targets or a mapping of key -> target.")
+
+
+_LLM_MENTIONS_LINKS_SCOPE_ENDPOINTS = frozenset({
+    "top-domains", "top-domains-lite", "top-pages", "top-pages-lite",
+})
+_LLM_MENTIONS_LIMIT_ENDPOINTS = frozenset({
+    "search", "target-metrics-lite", "multi-target",
+    "top-domains", "top-domains-lite", "top-pages", "top-pages-lite",
+    "top-brands", "top-brands-lite", "top-brand-categories", "top-brand-categories-lite",
+})
+_LLM_MENTIONS_TIMESERIES_ENDPOINTS = frozenset({"timeseries-delta", "timeseries-new-lost"})
+
+
+def _build_llm_mentions_task(
+    target: Any,
+    *,
+    endpoint: str = "target-metrics-lite",
+    target_type: str = "keyword",
+    platform: str | None = None,
+    location_code: int | None = 2840,
+    location_name: str | None = None,
+    language_code: str = "en",
+    limit: int | None = None,
+    offset: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    group_range: str | None = None,
+    filters: list[Any] | None = None,
+    initial_dataset_filters: list[Any] | None = None,
+    order_by: list[str] | None = None,
+    links_scope: str | None = None,
+    internal_list_limit: int | None = None,
+    tag: str | None = None,
+) -> tuple[str, dict[str, Any]]:
+    if not isinstance(endpoint, str) or not endpoint.strip():
+        raise RouteError("endpoint must be a supported LLM Mentions endpoint key.")
+    norm_ep = endpoint.strip().lower().replace("_", "-")
+    if norm_ep not in LLM_MENTIONS_ENDPOINTS:
+        raise RouteError(
+            "Unsupported LLM Mentions endpoint. Choose one of: " + ", ".join(sorted(LLM_MENTIONS_ENDPOINTS))
+        )
+    route_name = LLM_MENTIONS_ENDPOINTS[norm_ep]
+    if location_code is not None and (type(location_code) is not int or location_code < 1):
+        raise ValueError("location_code must be a positive integer")
+    if not isinstance(language_code, str) or not language_code.strip():
+        raise RouteError("language_code must be a nonempty string.")
+    task: dict[str, Any] = {"language_code": language_code.strip()}
+    if location_name is not None:
+        if not isinstance(location_name, str) or not location_name.strip():
+            raise RouteError("location_name must be a nonempty string.")
+        task["location_name"] = location_name.strip()
+    elif location_code is not None:
+        task["location_code"] = location_code
+    if platform is not None:
+        if not isinstance(platform, str):
+            raise RouteError("platform must be 'google' or 'chat_gpt'.")
+        norm_platform = "chat_gpt" if platform.strip().lower() in ("chat_gpt", "chatgpt") else platform.strip().lower()
+        if norm_platform not in ("google", "chat_gpt"):
+            raise RouteError("platform must be 'google' or 'chat_gpt'.")
+        task["platform"] = norm_platform
+    if norm_ep == "multi-target":
+        task["targets"] = _normalize_llm_mentions_multi_targets(target, target_type)
+    else:
+        task["target"] = _normalize_llm_mentions_entities(target, target_type)
+    if norm_ep in _LLM_MENTIONS_TIMESERIES_ENDPOINTS:
+        if date_from is None or date_to is None or group_range is None:
+            raise RouteError(f"endpoint='{norm_ep}' requires date_from, date_to, and group_range.")
+        d_from = _validate_iso_date(date_from, "date_from")
+        d_to = _validate_iso_date(date_to, "date_to")
+        if d_from > d_to:
+            raise RouteError("date_from must be on or before date_to.")
+        if not isinstance(group_range, str) or group_range.strip().lower() not in ("day", "week", "month", "year"):
+            raise RouteError("group_range must be one of day, week, month, year.")
+        task["date_from"] = d_from
+        task["date_to"] = d_to
+        task["group_range"] = group_range.strip().lower()
+    elif norm_ep == "historical":
+        if group_range is not None:
+            raise RouteError("group_range is not supported for endpoint='historical'.")
+        d_from = _validate_iso_date(date_from, "date_from") if date_from is not None else None
+        d_to = _validate_iso_date(date_to, "date_to") if date_to is not None else None
+        if d_from and d_to and d_from > d_to:
+            raise RouteError("date_from must be on or before date_to.")
+        if d_from is not None:
+            task["date_from"] = d_from
+        if d_to is not None:
+            task["date_to"] = d_to
+    else:
+        if date_from is not None or date_to is not None or group_range is not None:
+            raise RouteError(f"date_from/date_to/group_range are not supported for endpoint='{norm_ep}'.")
+    if links_scope is not None:
+        if norm_ep not in _LLM_MENTIONS_LINKS_SCOPE_ENDPOINTS:
+            raise RouteError(f"links_scope is not supported for endpoint='{norm_ep}'.")
+        if not isinstance(links_scope, str) or links_scope.strip().lower() not in ("sources", "search_results"):
+            raise RouteError("links_scope must be 'sources' or 'search_results'.")
+        task["links_scope"] = links_scope.strip().lower()
+    if limit is not None:
+        if norm_ep not in _LLM_MENTIONS_LIMIT_ENDPOINTS:
+            raise RouteError(f"limit is not supported for endpoint='{norm_ep}'.")
+        if type(limit) is not int or not 1 <= limit <= 1000:
+            raise ValueError("limit must be an integer between 1 and 1000")
+        task["limit"] = limit
+    if offset is not None:
+        if norm_ep not in _LLM_MENTIONS_LIMIT_ENDPOINTS:
+            raise RouteError(f"offset is not supported for endpoint='{norm_ep}'.")
+        if type(offset) is not int or offset < 0:
+            raise ValueError("offset must be a nonnegative integer")
+        task["offset"] = offset
+    if internal_list_limit is not None:
+        if norm_ep in _LLM_MENTIONS_TIMESERIES_ENDPOINTS or norm_ep in ("historical", "search", "target-metrics-lite"):
+            raise RouteError(f"internal_list_limit is not supported for endpoint='{norm_ep}'.")
+        if type(internal_list_limit) is not int or not 1 <= internal_list_limit <= 1000:
+            raise ValueError("internal_list_limit must be an integer between 1 and 1000")
+        task["internal_list_limit"] = internal_list_limit
+    if filters is not None:
+        if norm_ep in _LLM_MENTIONS_TIMESERIES_ENDPOINTS or norm_ep in ("historical", "target-metrics", "target-metrics-lite"):
+            raise RouteError(f"filters is not supported for endpoint='{norm_ep}'.")
+        if not isinstance(filters, list) or not filters:
+            raise RouteError("filters must be a nonempty list when supplied.")
+        task["filters"] = filters
+    if initial_dataset_filters is not None:
+        if norm_ep in _LLM_MENTIONS_TIMESERIES_ENDPOINTS or norm_ep in ("historical", "search"):
+            raise RouteError(f"initial_dataset_filters is not supported for endpoint='{norm_ep}'.")
+        if not isinstance(initial_dataset_filters, list) or not initial_dataset_filters:
+            raise RouteError("initial_dataset_filters must be a nonempty list when supplied.")
+        task["initial_dataset_filters"] = initial_dataset_filters
+    if order_by is not None:
+        if norm_ep not in _LLM_MENTIONS_LIMIT_ENDPOINTS:
+            raise RouteError(f"order_by is not supported for endpoint='{norm_ep}'.")
+        if not isinstance(order_by, list) or not order_by or any(not isinstance(o, str) or not o.strip() for o in order_by):
+            raise RouteError("order_by must be a nonempty list of strings.")
+        task["order_by"] = order_by
+    if tag is not None:
+        task["tag"] = _validate_tag(tag)
+    return route_name, task
+
+
+def llm_mentions(
+    target: Any,
+    *,
+    endpoint: str = "target-metrics-lite",
+    target_type: str = "keyword",
+    platform: str | None = None,
+    location_code: int | None = 2840,
+    location_name: str | None = None,
+    language_code: str = "en",
+    limit: int | None = None,
+    offset: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    group_range: str | None = None,
+    filters: list[Any] | None = None,
+    initial_dataset_filters: list[Any] | None = None,
+    order_by: list[str] | None = None,
+    links_scope: str | None = None,
+    internal_list_limit: int | None = None,
+    tag: str | None = None,
+    **request_options: Any,
+) -> dict[str, Any]:
+    """One live AI Optimization LLM Mentions task (all 15 full and _lite endpoints)."""
+    route_name, task = _build_llm_mentions_task(
+        target,
+        endpoint=endpoint,
+        target_type=target_type,
+        platform=platform,
+        location_code=location_code,
+        location_name=location_name,
+        language_code=language_code,
+        limit=limit,
+        offset=offset,
+        date_from=date_from,
+        date_to=date_to,
+        group_range=group_range,
+        filters=filters,
+        initial_dataset_filters=initial_dataset_filters,
+        order_by=order_by,
+        links_scope=links_scope,
+        internal_list_limit=internal_list_limit,
+        tag=tag,
+    )
+    return api_request(route_for(route_name)["path"], [task], **request_options)
+
+
+def _build_domain_technologies_task(target: str) -> tuple[str, dict[str, Any]]:
+    return "domain-technologies", {"target": _normalize_target_domain(target)}
+
+
+def domain_technologies(target: str, **request_options: Any) -> dict[str, Any]:
+    """One Domain Analytics Technologies live lookup for a target domain."""
+    route_name, task = _build_domain_technologies_task(target)
+    return api_request(route_for(route_name)["path"], [task], **request_options)
+
+
+def _build_content_analysis_task(
+    keyword: str | None = None,
+    *,
+    endpoint: str = "summary",
+    category_code: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    date_group: str | None = None,
+    limit: int | None = None,
+    page_type: list[str] | None = None,
+    internal_list_limit: int | None = None,
+    rank_scale: str | None = None,
+    filters: list[Any] | None = None,
+    initial_dataset_filters: list[Any] | None = None,
+    tag: str | None = None,
+) -> tuple[str, dict[str, Any]]:
+    if not isinstance(endpoint, str) or not endpoint.strip():
+        raise RouteError("endpoint must be a supported Content Analysis endpoint key.")
+    norm_ep = endpoint.strip().lower().replace("_", "-")
+    if norm_ep not in CONTENT_ANALYSIS_ENDPOINTS:
+        raise RouteError(
+            "Unsupported Content Analysis endpoint. Choose one of: " + ", ".join(sorted(CONTENT_ANALYSIS_ENDPOINTS))
+        )
+    route_name = CONTENT_ANALYSIS_ENDPOINTS[norm_ep]
+    task: dict[str, Any] = {}
+    if norm_ep == "category-trends":
+        if keyword is not None:
+            raise RouteError("keyword is not accepted for endpoint='category-trends'; supply category_code.")
+        if type(category_code) is not int or category_code < 1:
+            raise RouteError("endpoint='category-trends' requires a positive integer category_code.")
+        task["category_code"] = category_code
+    else:
+        if category_code is not None:
+            raise RouteError(f"category_code is only supported for endpoint='category-trends', not '{norm_ep}'.")
+        if not isinstance(keyword, str) or not keyword.strip():
+            raise RouteError(f"endpoint='{norm_ep}' requires a nonempty keyword.")
+        task["keyword"] = keyword.strip()
+    if norm_ep in ("phrase-trends", "category-trends"):
+        if date_from is None:
+            raise RouteError(f"endpoint='{norm_ep}' requires date_from in YYYY-MM-DD format.")
+        d_from = _validate_iso_date(date_from, "date_from")
+        task["date_from"] = d_from
+        if date_to is not None:
+            d_to = _validate_iso_date(date_to, "date_to")
+            if d_from > d_to:
+                raise RouteError("date_from must be on or before date_to.")
+            task["date_to"] = d_to
+        if date_group is not None:
+            if not isinstance(date_group, str) or date_group.strip().lower() not in ("day", "week", "month"):
+                raise RouteError("date_group must be one of day, week, month.")
+            task["date_group"] = date_group.strip().lower()
+    else:
+        if date_from is not None or date_to is not None or date_group is not None:
+            raise RouteError(f"date_from/date_to/date_group are only supported on trend endpoints, not '{norm_ep}'.")
+    if limit is not None:
+        if norm_ep != "search":
+            raise RouteError(f"limit is only supported for endpoint='search', not '{norm_ep}'.")
+        if type(limit) is not int or not 1 <= limit <= 1000:
+            raise ValueError("limit must be an integer between 1 and 1000")
+        task["limit"] = limit
+    if page_type is not None:
+        if not isinstance(page_type, list) or not page_type or any(not isinstance(p, str) or not p.strip() for p in page_type):
+            raise RouteError("page_type must be a nonempty list of strings.")
+        task["page_type"] = page_type
+    if internal_list_limit is not None:
+        if norm_ep == "search":
+            raise RouteError("internal_list_limit is not supported for endpoint='search'.")
+        if type(internal_list_limit) is not int or not 1 <= internal_list_limit <= 1000:
+            raise ValueError("internal_list_limit must be an integer between 1 and 1000")
+        task["internal_list_limit"] = internal_list_limit
+    if rank_scale is not None:
+        if rank_scale not in ("one_hundred", "one_thousand"):
+            raise RouteError("rank_scale must be 'one_hundred' or 'one_thousand'.")
+        task["rank_scale"] = rank_scale
+    if filters is not None:
+        if norm_ep != "search":
+            raise RouteError("filters is only supported for endpoint='search'; use initial_dataset_filters otherwise.")
+        if not isinstance(filters, list) or not filters:
+            raise RouteError("filters must be a nonempty list when supplied.")
+        task["filters"] = filters
+    if initial_dataset_filters is not None:
+        if norm_ep == "search":
+            raise RouteError("initial_dataset_filters is not supported for endpoint='search'; use filters instead.")
+        if not isinstance(initial_dataset_filters, list) or not initial_dataset_filters:
+            raise RouteError("initial_dataset_filters must be a nonempty list when supplied.")
+        task["initial_dataset_filters"] = initial_dataset_filters
+    if tag is not None:
+        task["tag"] = _validate_tag(tag)
+    return route_name, task
+
+
+def content_analysis(
+    keyword: str | None = None,
+    *,
+    endpoint: str = "summary",
+    category_code: int | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    date_group: str | None = None,
+    limit: int | None = None,
+    page_type: list[str] | None = None,
+    internal_list_limit: int | None = None,
+    rank_scale: str | None = None,
+    filters: list[Any] | None = None,
+    initial_dataset_filters: list[Any] | None = None,
+    tag: str | None = None,
+    **request_options: Any,
+) -> dict[str, Any]:
+    """One live Content Analysis task (search, summary, sentiment, rating-distribution, phrase/category trends)."""
+    route_name, task = _build_content_analysis_task(
+        keyword,
+        endpoint=endpoint,
+        category_code=category_code,
+        date_from=date_from,
+        date_to=date_to,
+        date_group=date_group,
+        limit=limit,
+        page_type=page_type,
+        internal_list_limit=internal_list_limit,
+        rank_scale=rank_scale,
+        filters=filters,
+        initial_dataset_filters=initial_dataset_filters,
+        tag=tag,
+    )
+    return api_request(route_for(route_name)["path"], [task], **request_options)
 
 
 def total_cost(responses: list[dict[str, Any]]) -> float:

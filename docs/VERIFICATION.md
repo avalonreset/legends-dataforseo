@@ -69,8 +69,8 @@ Live official-documentation discovery parsed 614 index entries, found Maps queue
 documentation, retrieved its Markdown, and reread it from the offline cache.
 The index is mutable and its entry count may change.
 
-Official npm baseline: `dataforseo-mcp-server` 3.1.1, source commit
-`fde5554e7b57f40528e73e55d90c82c8300b726b`. See [UPSTREAM.md](UPSTREAM.md) for
+Official npm baseline: `dataforseo-mcp-server` 3.1.4, source commit
+`e15d289ae228fdb8d3f4ad0d4b70d8148cb400a4`. See [UPSTREAM.md](UPSTREAM.md) for
 primary sources and the comparison boundaries. No vendor runtime was installed.
 
 ## Remaining boundaries

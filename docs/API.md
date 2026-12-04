@@ -1,4 +1,4 @@
-# Python contract - 0.1.x router-native baseline (stable request signatures)
+# Python contract - 0.2.x router-native baseline (stable request signatures)
 
 Public import: `legends_dataforseo`. Package: `legends-dataforseo`.
 `API_ROOT = "https://api.dataforseo.com/v3"`.
@@ -22,22 +22,52 @@ serp(keyword, *, location_code=2840, location_name=None,
 demand(keywords, *, location_code=2840, language_code="en",
        **request_options) -> dict
 competitors(keywords, *, location_code=2840, language_code="en", limit=20,
-            **request_options) -> dict
+            filters=None, **request_options) -> dict
 ranked_keywords(target, *, location_code=2840, language_code="en", limit=100,
-                **request_options) -> dict
+                filters=None, **request_options) -> dict
 relevant_pages(target, *, location_code=2840, language_code="en", limit=100,
-               **request_options) -> dict
+               filters=None, **request_options) -> dict
 maps(keyword, *, location_coordinate, language_code="en", depth=100,
      **request_options) -> dict
 business(keyword=None, *, target=None, location_code=2840, location_name=None,
          location_coordinate=None, language_code="en", tag=None,
          **request_options) -> dict
+ai_mode(keyword, *, location_code=2840, location_name=None,
+        location_coordinate=None, language_code="en", device=None, os=None,
+        mode="advanced", expand_citations=None, calculate_rectangles=None,
+        tag=None, **request_options) -> dict
+llm_scraper(keyword, *, provider="chatgpt", mode="advanced",
+            location_code=2840, location_name=None, location_coordinate=None,
+            language_code="en", force_web_search=None, expand_citations=None,
+            tag=None, **request_options) -> dict
+llm_responses(user_prompt, *, provider="chatgpt", model_name,
+              max_output_tokens=None, temperature=None, top_p=None,
+              web_search=None, force_web_search=None,
+              web_search_country_iso_code=None, web_search_city=None,
+              system_message=None, message_chain=None, use_reasoning=None,
+              tag=None, **request_options) -> dict
+llm_mentions(target, *, endpoint="target-metrics-lite", target_type="keyword",
+             platform=None, location_code=2840, location_name=None,
+             language_code="en", limit=None, offset=None, date_from=None,
+             date_to=None, group_range=None, filters=None,
+             initial_dataset_filters=None, order_by=None, links_scope=None,
+             internal_list_limit=None, tag=None, **request_options) -> dict
+domain_technologies(target, **request_options) -> dict
+content_analysis(keyword=None, *, endpoint="summary", category_code=None,
+                 date_from=None, date_to=None, date_group=None, limit=None,
+                 page_type=None, internal_list_limit=None, rank_scale=None,
+                 filters=None, initial_dataset_filters=None, tag=None,
+                 **request_options) -> dict
 ```
 
 `payload` is the existing positional task array. `body` is its keyword alias;
 specify only one. `method` is GET or POST; if omitted, a payload selects POST,
-otherwise GET. POST requires a nonempty list of task objects. A live SERP call
-accepts exactly one task; a SERP queue POST accepts at most 100. Use raw
+otherwise GET. POST requires a nonempty list of task objects. Live SERP calls
+and live AI Optimization scraper, response, and mentions calls accept exactly
+one task per call; SERP and AI Optimization queue POST calls accept at most
+100. Default timeouts when `timeout=None`: `SERP_TIMEOUT_S` (300 s) on `/serp/`,
+`AI_TIMEOUT_S` (180 s) on `/ai_optimization/` (upstream documents up to 120 s
+execution time on live AI Optimization endpoints), and 90 s elsewhere. Use raw
 `api_request` for endpoint-specific fields not exposed by the named helpers.
 
 `path` is relative to v3, optionally beginning `/v3/` (endpoint segments are
@@ -128,6 +158,18 @@ Independent SERP Truth Gate helpers: `TRUTH_GATE_THRESHOLDS`, `VERIFIED_BASES`,
 `evaluate_independent_consensus(dfs_sites, independent_sites, *, from_web_count=0, thresholds=None)`,
 `firecrawl_search_view(keyword, *, location_name=None, country="US", limit=10, timeout=30.0, api_key=None)`,
 `load_firecrawl_api_key()`, and `verify_serp_envelope(envelope, ...)`.
+AI / LLM SERP, Domain Analytics, and Content Analysis constants & helpers (0.2.0):
+`AI_TIMEOUT_S` (`180.0`), `LLM_SCRAPER_PROVIDERS` (`("chatgpt", "gemini")`),
+`LLM_RESPONSE_PROVIDERS` (`("chatgpt", "claude", "gemini", "perplexity")`),
+`LLM_MENTIONS_ENDPOINTS` (all 15 live full and `_lite` route mappings),
+`CONTENT_ANALYSIS_ENDPOINTS` (all 6 live route mappings), `ai_mode()`,
+`llm_scraper()`, `llm_responses()`, `llm_mentions()`, `domain_technologies()`,
+and `content_analysis()`. All six validate provider/endpoint-specific parameter
+constraints offline before calling `api_request()` (so `confirm=True` and
+`estimated_cost_usd` / `max_cost_usd` preflight guards always apply). DataForSEO
+Labs helpers (`competitors`, `ranked_keywords`, `relevant_pages`) also accept
+optional `filters` arrays (for example `["keyword_properties.words_count", ">=", 3]`
+on keyword discovery routes or `["keywords_count", ">=", 5]` on `competitors`).
 
 ## Decoy SERP defense (0.1.12, fail closed)
 

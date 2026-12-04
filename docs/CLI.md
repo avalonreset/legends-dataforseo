@@ -14,24 +14,39 @@ legends-dataforseo route maps-task-post
 legends-dataforseo estimate maps --tasks 9 --depth 100
 legends-dataforseo estimate serp --tasks 1 --depth 10 --keyword "site:reddit.com auto repair"
 legends-dataforseo serp "technical SEO" --location-code 2840 --location-name "United States" --device desktop --os windows --max-poison-retries 2 --labs-fallback
+legends-dataforseo ai-mode "technical SEO" --mode html --expand-citations --dry-run
+legends-dataforseo llm-scraper "best crm for agencies" --provider chatgpt --force-web-search --dry-run
+legends-dataforseo llm-scraper "best crm for agencies" --provider gemini --mode html --dry-run
+legends-dataforseo llm-responses "Compare top Python web frameworks" --provider claude --model-name claude-sonnet-4-5 --use-reasoning --dry-run
+legends-dataforseo llm-mentions "technical seo" --endpoint target-metrics-lite --platform google --dry-run
+legends-dataforseo llm-mentions "chatgpt" "claude" --endpoint multi-target --dry-run
+legends-dataforseo llm-mentions "example.com" --target-type domain --endpoint timeseries-delta --date-from 2026-01-01 --date-to 2026-06-01 --group-range month --dry-run
 legends-dataforseo demand "technical SEO" "local SEO"
 legends-dataforseo competitors "technical SEO" "local SEO" --item-limit 20
 legends-dataforseo ranked-keywords "example.com" --item-limit 100
 legends-dataforseo relevant-pages "example.com" --item-limit 100
+legends-dataforseo domain-tech "example.com" --dry-run
+legends-dataforseo content-analysis "technical seo" --endpoint sentiment --dry-run
+legends-dataforseo content-analysis --endpoint category-trends --category-code 10001 --date-from 2026-01-01 --dry-run
 legends-dataforseo maps "coffee" --location-coordinate "40.7128,-74.0060,15z"
 legends-dataforseo business "cid:1234567890123456789" --location-code 2840 --location-name "United States"
 ```
 
-Named request commands preview by default. The `serp` preview includes a
+Named request commands preview offline by default (and accept explicit `--dry-run`,
+which fails closed if combined with `--execute`), emitting the exact v3 path,
+task body, and `baseline_cost_usd` preflight estimate. The `serp` preview includes a
 `truth_gate` block (`consensus_provider`, `country`, `local_maps_check`); on
 `--execute` the default Truth Gate also calls
 `https://api.firecrawl.dev/v2/search` using `FIRECRAWL_API_KEY` from the
 environment (set `FIRECRAWL_DISABLE_USER_ENV=1` to disable the Windows
 user-environment fallback). `doctor` reports the boolean
-`firecrawl_api_key_configured` without printing the key. The registry includes endpoint
-descriptions beyond the seven named helpers (`serp`, `maps`, `demand`,
-`business`, `competitors`, `ranked-keywords`, and `relevant-pages`); discovery
-is not a promise that every route has its own command or has been live-tested.
+`firecrawl_api_key_configured` without printing the key. The 101-route registry
+includes endpoint descriptions beyond the named helpers (`serp`, `ai-mode`,
+`llm-scraper`, `llm-responses`, `llm-mentions`, `maps`, `demand`, `business`,
+`competitors`, `ranked-keywords`, `relevant-pages`, `domain-tech`, and
+`content-analysis`); use `legends-dataforseo call <path>` for any additional
+documented v3 route. Discovery is not a promise that every route has its own
+command or has been live-tested.
 
 `docs search`, `docs index`, `docs sections`, and `docs read` discover official
 documentation without credentials or charges. They use the network unless a
@@ -64,10 +79,34 @@ status; polling and retry decisions belong to the caller.
 
 | Option | Meaning |
 | --- | --- |
+| `--dry-run` | Preview the exact v3 path, JSON body, and baseline estimate offline (default when `--execute` is omitted; cannot be combined with `--execute`). |
 | `--execute` | Send this request; absent means preview. |
 | `--estimated-cost-usd` | Reviewed estimate for the entire request. Required for paid POST execution. Google organic SERP calls floor this against the task depth, mandatory `resolve_poisoned_results` page, and any 5x search-operator surcharge (`site:`, `inurl:`, `intitle:`, `filetype:`, etc.). |
 | `--max-cost-usd` | Local estimate ceiling, not a provider billing cap. Required for paid POST execution. |
-| `--timeout` | Request timeout in seconds; default 300 on SERP paths (resolved pulls can take 66 s+), 90 elsewhere. |
+| `--timeout` | Request timeout in seconds; default 300 on SERP paths (resolved pulls can take 66 s+), 180 on AI Optimization paths (up to 120 s execution time), 90 elsewhere. |
+| `--mode` | Output mode for `ai-mode` and `llm-scraper`: `advanced` (structured JSON) or `html` (raw HTML page). |
+| `--provider` | Target AI platform for `llm-scraper` (`chatgpt`, `gemini`) or `llm-responses` (`chatgpt`, `claude`, `gemini`, `perplexity`). |
+| `--model-name` | Required provider model identifier for `llm-responses` (inspect free `llm-models-*` routes). |
+| `--endpoint` | Sub-endpoint selector for `llm-mentions` (15 lanes, default `target-metrics-lite`) or `content-analysis` (6 lanes, default `summary`). |
+| `--target-type` | Positional target entity type for `llm-mentions` (`keyword`, `domain`, or `url`; default `keyword`). |
+| `--platform` | Optional AI platform filter for `llm-mentions` (`google` or `chat_gpt`; omit for both). |
+| `--force-web-search` | Force live web search on `llm-scraper` (ChatGPT only) or `llm-responses` (ChatGPT/Claude). |
+| `--expand-citations` | Expand citation drawers in raw HTML output on `ai-mode --mode html` and `llm-scraper --mode html`. |
+| `--calculate-rectangles` | Include element bounding rectangles on `ai-mode --mode advanced`. |
+| `--web-search` | Enable web search grounding on `llm-responses` (`chatgpt`, `claude`, `gemini`). |
+| `--web-search-country` | 2-letter ISO country code for `llm-responses` web search (`chatgpt`, `claude`, `perplexity`). |
+| `--web-search-city` | City filter for `llm-responses` web search (`chatgpt`, `claude`). |
+| `--use-reasoning` | Enable model reasoning mode on `llm-responses` (`claude`, `gemini`). |
+| `--max-output-tokens` | Maximum response tokens for `llm-responses`. |
+| `--temperature` / `--top-p` | Sampling controls for `llm-responses`. |
+| `--system-message` | System instruction string for `llm-responses`. |
+| `--date-from` / `--date-to` | ISO dates (`YYYY-MM-DD`) for `llm-mentions` (`historical`, `timeseries-delta`, `timeseries-new-lost`) and `content-analysis` (`phrase-trends`, `category-trends`). |
+| `--group-range` | Timeseries interval (`day`, `week`, `month`, `year`) for `llm-mentions` `timeseries-delta` and `timeseries-new-lost`. |
+| `--links-scope` | Link source scope (`sources` or `search_results`) for `llm-mentions` top-domains and top-pages lanes. |
+| `--category-code` | Required positive integer Google category code for `content-analysis --endpoint category-trends`. |
+| `--date-group` | Trend grouping (`day`, `week`, `month`) for `content-analysis` trend lanes. |
+| `--offset` | Pagination offset for supported `llm-mentions` lanes. |
+| `--tag` | Optional caller task identifier (at most 255 characters). |
 | `--language-code` | Named-helper language code; default `en`. |
 | `--location-code` | SERP/demand/business/Labs location code; default `2840`. |
 | `--location-name` | Optional canonical location name for `serp` and `business`. |

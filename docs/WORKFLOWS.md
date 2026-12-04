@@ -90,8 +90,22 @@ do not add them together as a bill. Missing cost fields are marked incomplete
 instead of being described as free. Reconcile actual billing with the provider.
 
 Supported waits: Google/Bing organic advanced/regular/html, Google Maps advanced,
-YouTube organic advanced, and registered free task retrieval routes such as
-Google reviews. Other endpoints remain available through reviewed generic calls.
+YouTube organic advanced, Google AI Mode advanced/html, ChatGPT/Gemini LLM Scraper
+advanced/html, ChatGPT/Claude/Gemini LLM Responses, and registered free task
+retrieval routes such as Google Business Profile and Google reviews. Other
+endpoints remain available through reviewed generic calls.
+
+## DataForSEO Labs word-count numeric filters
+
+Keyword discovery endpoints in DataForSEO Labs (`keyword_ideas`,
+`keywords_for_site`, `keyword_suggestions`, `keywords_for_categories`, and
+`top_searches`) support numeric filtering on `keyword_properties.words_count`
+(operators `=`, `<>`, `<`, `<=`, `>`, `>=`), for example
+`["keyword_properties.words_count", ">=", 3]` to isolate long-tail queries.
+`serp_competitors` supports numeric filtering on `keywords_count`. Pass
+`filters=[...]` directly to `competitors()`, `ranked_keywords()`, or
+`relevant_pages()` in Python, or include `"filters"` in a `--body-file` JSON
+payload with `legends-dataforseo call`.
 
 ## Optional provider AI responses
 
