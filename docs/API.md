@@ -8,6 +8,7 @@ api_request(
     path, payload=None, *, method=None, body=None,
     credentials=None, timeout=None, log_cost=False, confirm=False,
     consumer="python", estimated_cost_usd=None, max_cost_usd=None,
+    bulk_research=False,
 ) -> dict
 
 serp(keyword, *, location_code=2840, location_name=None,
@@ -17,8 +18,12 @@ serp(keyword, *, location_code=2840, location_name=None,
      verify_no_swap=False, allow_unverified=False, resolve_goto_urls=None,
      consensus_provider="firecrawl", independent_sites=None,
      independent_items=None, country="US", local_maps_check=False,
-     maps_sites=None, consensus_thresholds=None,
+     maps_sites=None, consensus_thresholds=None, bulk_research=False,
      **request_options) -> dict
+serp_bulk(keywords, *, mode="queue", location_code=2840, location_name=None,
+          location_coordinate=None, language_code="en", depth=10,
+          device=None, os=None, priority=1, resolve_goto_urls=False,
+          tag=None, **request_options) -> dict
 demand(keywords, *, location_code=2840, language_code="en",
        **request_options) -> dict
 competitors(keywords, *, location_code=2840, language_code="en", limit=20,
@@ -205,6 +210,16 @@ hatch is `LEGENDS_DFS_ALLOW_POISONED=1` (`ALLOW_POISONED_ENV`, checked by
 results are stamped `serp_integrity.integrity = "unprotected"` and
 `verified = false`. `resolve_poisoned_default()` always returns True; the old
 `LEGENDS_DATAFORSEO_RESOLVE_POISONED` opt-out is retired and ignored.
+
+**Bulk research opt-out.** For non-client bulk/research Google organic SERP
+workloads (avoiding DataForSEO's Dec 21 default-on `resolve_poisoned_results`
+surcharge), pass `bulk_research=True` to `api_request()` / `serp()` or use
+`serp_bulk(keywords, mode="queue" | "live")`. These bulk paths always send
+explicit `"resolve_poisoned_results": false` on every task without requiring
+`LEGENDS_DFS_ALLOW_POISONED=1`, skip Truth Gate consensus and decoy retries,
+and stamp returned results `serp_integrity.integrity = "unprotected"` and
+`verified = false`. Keep `bulk_research=False` (default) for all paid client
+and dossier reports.
 Resolved pulls can take 66 s or more, so SERP paths default to a 300 s timeout
 (`SERP_TIMEOUT_S`; `timeout=None` selects it, other paths keep 90 s).
 

@@ -439,6 +439,7 @@ def api_request(
     credentials: Credentials | None = None, timeout: float | None = None,
     log_cost: bool = False, confirm: bool = False, consumer: str = "python",
     estimated_cost_usd: float | None = None, max_cost_usd: float | None = None,
+    bulk_research: bool = False,
 ) -> dict[str, Any]:
     """Return the original response envelope; never retry or raise on task status.
 
@@ -487,6 +488,8 @@ def api_request(
         raise ValueError("timeout must be positive")
     if type(confirm) is not bool:
         raise ValueError("confirm must be a boolean")
+    if type(bulk_research) is not bool:
+        raise ValueError("bulk_research must be a boolean")
     if (verb == "POST" or not _known_free_get(normalized)) and not confirm:
         raise CostLimitError("Paid or unclassified requests require confirm=True before HTTP.")
     resolve_sent: bool | None = None
@@ -495,7 +498,7 @@ def api_request(
     floor_route: str | None = None
     caller_estimate: float | None = None
     if verb == "POST" and _is_organic_serp_request_path(standard_path):
-        payload, _ = _enforce_resolve(payload)
+        payload, _ = _enforce_resolve(payload, bulk_research=bulk_research)
         resolve_sent = all(task.get("resolve_poisoned_results") is True for task in payload)
         if estimated_cost_usd is not None:
             est_val = _money(estimated_cost_usd, "estimated_cost_usd")
@@ -679,8 +682,19 @@ def _web_mode(task: dict[str, Any]) -> bool:
     return False
 
 
-def _enforce_resolve(payload: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
-    """Every Google organic task carries resolve_poisoned_results=true unless the escape hatch is set."""
+def _enforce_resolve(
+    payload: list[dict[str, Any]],
+    *,
+    bulk_research: bool = False,
+) -> tuple[list[dict[str, Any]], int]:
+    """Enforce resolve_poisoned_results per caller class on Google organic SERP tasks.
+
+    Client/dossier (default, bulk_research=False): injects resolve_poisoned_results=true
+    unless LEGENDS_DFS_ALLOW_POISONED=1 plus explicit resolve_poisoned_results=false.
+    Bulk research (bulk_research=True): explicitly sets resolve_poisoned_results=false on
+    every task so DataForSEO's Dec 21 server-side default never doubles bulk costs;
+    results are stamped unprotected/unverified.
+    """
     from .serp_integrity import ALLOW_POISONED_ENV, allow_poisoned
     escape = allow_poisoned()
     out: list[dict[str, Any]] = []
@@ -694,6 +708,17 @@ def _enforce_resolve(payload: list[dict[str, Any]]) -> tuple[list[dict[str, Any]
                 "udm=14 / udm=web cannot be combined with resolve_poisoned_results=true; "
                 "DataForSEO rejects this parameter combination."
             )
+        if bulk_research:
+            if value is True:
+                raise RouteError(
+                    "bulk_research=True conflicts with resolve_poisoned_results=True; "
+                    "omit bulk_research for protected client/dossier pulls."
+                )
+            if value is not None and value is not False:
+                raise RouteError("resolve_poisoned_results must be False or omitted when bulk_research=True.")
+            body["resolve_poisoned_results"] = False
+            out.append(body)
+            continue
         if is_web and not escape:
             raise RouteError("udm=14 / udm=web cannot be combined with resolve_poisoned_results; such tasks bypass "
                              f"decoy defense and need {ALLOW_POISONED_ENV}=1 (results are stamped unprotected).")
@@ -914,6 +939,7 @@ def _serp_impl(
     local_maps_check: bool = False,
     maps_sites: list[str] | None = None,
     consensus_thresholds: dict[str, Any] | None = None,
+    bulk_research: bool = False,
     **request_options: Any,
 ) -> dict[str, Any]:
     """One fail-closed Google organic live task gated by independent cross-provider consensus.
@@ -958,6 +984,8 @@ def _serp_impl(
         raise ValueError("allow_unverified must be a boolean")
     if type(local_maps_check) is not bool:
         raise ValueError("local_maps_check must be a boolean")
+    if type(bulk_research) is not bool:
+        raise ValueError("bulk_research must be a boolean")
     if resolve_goto_urls is not None and type(resolve_goto_urls) is not bool:
         raise ValueError("resolve_goto_urls must be a boolean or None")
     if consensus_provider not in ("firecrawl", "none", None) and not callable(consensus_provider):
@@ -997,7 +1025,16 @@ def _serp_impl(
                     raise ValueError(f"consensus_thresholds[{_k}] must be a positive integer")
             elif isinstance(_v, bool) or not isinstance(_v, (int, float)) or not math.isfinite(float(_v)) or not 0.0 <= float(_v) <= 1.0:
                 raise ValueError(f"consensus_thresholds[{_k}] must be a number between 0 and 1")
-    if resolve_poisoned_results is None or resolve_poisoned_results is True:
+    if bulk_research:
+        if resolve_poisoned_results is True:
+            raise ValueError(
+                "bulk_research=True conflicts with resolve_poisoned_results=True; "
+                "omit bulk_research for protected client/dossier pulls."
+            )
+        if resolve_poisoned_results not in (None, False):
+            raise ValueError("resolve_poisoned_results must be a boolean or None")
+        resolve = False
+    elif resolve_poisoned_results is None or resolve_poisoned_results is True:
         resolve = True
     elif resolve_poisoned_results is False:
         if not allow_poisoned():
@@ -1020,7 +1057,7 @@ def _serp_impl(
     if os is not None:
         task["os"] = os
     if resolve_goto_urls is None:
-        resolve_goto_urls = depth <= 10
+        resolve_goto_urls = (not bulk_research) and (depth <= 10)
     if resolve_goto_urls:
         task["resolve_goto_urls"] = True
 
@@ -1097,9 +1134,10 @@ def _serp_impl(
                     )
 
     def _run(body: dict[str, Any], opts: dict[str, Any], reason: str) -> dict[str, Any]:
+        req_opts = {**opts, "bulk_research": True} if bulk_research else opts
         for transient_try in range(len(TRANSIENT_BACKOFF_S) + 1):
             started = _time.perf_counter()
-            envelope = api_request(path, [body], **opts)
+            envelope = api_request(path, [body], **req_opts)
             latency = round((_time.perf_counter() - started) * 1000.0, 1)
             _apply_caller_incumbents(envelope)
             reported = envelope.get("cost")
@@ -1275,7 +1313,7 @@ def _serp_impl(
     attempt_ids = [tid for a in attempts for tid in a["task_ids"]]
     retries_used = 0
     previous_top10: list[str] | None = None
-    while _serp_status(result) in _DECOY_STATUSES and retries_used < max_poison_retries:
+    while not bulk_research and _serp_status(result) in _DECOY_STATUSES and retries_used < max_poison_retries:
         status_before = _serp_status(result)
         retry_task = dict(task)
         if status_before == "suspect_decoy":
@@ -1395,6 +1433,8 @@ def _serp_impl(
     repaired_from_independent = False
     if not attempts[-1]["resolve_poisoned_results"]:
         verification = {"status": "resolve_off", "consensus_passed": False}
+        if bulk_research:
+            verification["caller_class"] = "bulk_research"
     elif second_pull_info and second_pull_info.get("status") in ("failed", "verify_failed", "unstable", "verify_pull_suspect"):
         verification = {
             **second_pull_info,
@@ -1566,6 +1606,7 @@ def _serp_impl(
     verified_basis = blocks[0].get("verified_basis") if (verified and blocks) else None
     final_status = _serp_status(result) if blocks else "no_organic_result"
     result["legends_serp"] = {
+        "caller_class": "bulk_research" if bulk_research else "client_dossier",
         "resolve_poisoned_results_default": resolve,
         "integrity": "protected" if attempts[-1]["resolve_poisoned_results"] else "unprotected",
         "verified": verified,
@@ -1598,6 +1639,85 @@ def _serp_impl(
             request_may_have_completed=True,
         )
     return result
+
+
+def serp_bulk(
+    keywords: list[str] | tuple[str, ...],
+    *,
+    mode: str = "queue",
+    location_code: int | None = 2840,
+    location_name: str | None = None,
+    location_coordinate: str | None = None,
+    language_code: str = "en",
+    depth: int = 10,
+    device: str | None = None,
+    os: str | None = None,
+    priority: int = 1,
+    resolve_goto_urls: bool = False,
+    tag: str | None = None,
+    **request_options: Any,
+) -> dict[str, Any]:
+    """Submit bulk/research Google organic SERP tasks with explicit resolve_poisoned_results=False.
+
+    Designed for bulk research workloads that intentionally opt out of DataForSEO's
+    resolve_poisoned_results surcharge (enabled by default from Dec 21). Paid client
+    and dossier reports should use ``serp()`` instead.
+
+    mode="queue" posts up to 100 tasks to ``/serp/google/organic/task_post``.
+    mode="live" posts exactly 1 task to ``/serp/google/organic/live/advanced``.
+    """
+    if "bulk_research" in request_options:
+        if request_options["bulk_research"] is not True:
+            raise ValueError("serp_bulk always runs with bulk_research=True; use serp() for protected pulls.")
+        request_options = dict(request_options)
+        request_options.pop("bulk_research", None)
+    if mode not in ("queue", "live"):
+        raise ValueError("mode must be 'queue' or 'live'")
+    if isinstance(keywords, (str, bytes)) or not isinstance(keywords, (list, tuple)) or not keywords:
+        raise RouteError("keywords must be a nonempty list of nonempty strings.")
+    cleaned: list[str] = []
+    for kw in keywords:
+        if not isinstance(kw, str) or not kw.strip():
+            raise RouteError("keywords must be a nonempty list of nonempty strings.")
+        cleaned.append(kw)
+    if mode == "live" and len(cleaned) != 1:
+        raise RouteError("Live bulk SERP requests accept exactly one keyword per call.")
+    if mode == "queue" and len(cleaned) > 100:
+        raise RouteError("Queued bulk SERP requests accept at most 100 keywords per call.")
+    if type(depth) is not int or depth < 1 or depth > 700:
+        raise ValueError("depth must be an integer between 1 and 700")
+    if mode == "queue" and (type(priority) is not int or priority not in (1, 2)):
+        raise ValueError("priority must be 1 or 2 for queue mode")
+    if type(resolve_goto_urls) is not bool:
+        raise ValueError("resolve_goto_urls must be a boolean")
+    valid_tag = _validate_tag(tag) if tag is not None else None
+    tasks: list[dict[str, Any]] = []
+    for kw in cleaned:
+        task: dict[str, Any] = {
+            "keyword": kw,
+            "language_code": language_code,
+            "depth": depth,
+            "resolve_poisoned_results": False,
+        }
+        if location_coordinate is not None:
+            task["location_coordinate"] = location_coordinate
+        elif location_name is not None:
+            task["location_name"] = location_name
+        else:
+            task["location_code"] = 2840 if location_code is None else location_code
+        if device is not None:
+            task["device"] = device
+        if os is not None:
+            task["os"] = os
+        if mode == "queue":
+            task["priority"] = priority
+        if resolve_goto_urls:
+            task["resolve_goto_urls"] = True
+        if valid_tag is not None:
+            task["tag"] = valid_tag
+        tasks.append(task)
+    route_name = "serp-task-post" if mode == "queue" else "serp"
+    return api_request(route_for(route_name)["path"], tasks, bulk_research=True, **request_options)
 
 
 def demand(keywords: list[str], *, location_code: int = 2840,

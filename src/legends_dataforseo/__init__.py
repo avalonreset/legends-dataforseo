@@ -9,7 +9,7 @@ from .client import (
     business, competitors, content_analysis, credential_status, demand, domain_technologies,
     estimate_cost, has_serp_cost_multiplier_operator, ledger_path, llm_mentions, llm_responses,
     llm_scraper, load_credentials, load_routes, maps, ranked_keywords, relevant_pages,
-    resolve_poisoned_default, route_for, serp, site_traffic, total_cost, write_json,
+    resolve_poisoned_default, route_for, serp, serp_bulk, site_traffic, total_cost, write_json,
 )
 from .documentation import DocumentationError, docs_index, docs_read, docs_search, docs_sections
 from .output import response_summary, response_view
@@ -47,7 +47,7 @@ __all__ = [
     "API_ROOT", "ApiError", "CostLimitError", "CredentialError", "Credentials",
     "RouteError", "api_request", "business", "competitors", "credential_status",
     "demand", "estimate_cost", "ledger_path", "load_credentials", "load_routes",
-    "maps", "ranked_keywords", "relevant_pages", "route_for", "serp", "total_cost",
+    "maps", "ranked_keywords", "relevant_pages", "route_for", "serp", "serp_bulk", "total_cost",
     "write_json", "__version__",
     "DocumentationError", "docs_index", "docs_read", "docs_search", "docs_sections",
     "response_summary", "response_view", "wait_task",

@@ -85,6 +85,9 @@ def main(argv=None) -> int:
     call.add_argument("path")
     call.add_argument("--method", choices=["GET", "POST"], default=None)
     call.add_argument("--body-file", type=Path, help="UTF-8 JSON task array; do not include credentials")
+    call.add_argument("--bulk-research", action="store_true", default=False,
+                      help="Bulk research caller opt-out: explicitly send resolve_poisoned_results=false on "
+                           "Google organic SERP requests (results stamped unprotected/unverified)")
     _execution_flags(call)
     for name in ("serp", "maps", "demand", "business", "competitors", "ranked-keywords", "relevant-pages"):
         command = sub.add_parser(name, help="Preview a " + name + " task; --execute sends it")
@@ -108,6 +111,9 @@ def main(argv=None) -> int:
             command.add_argument("--no-resolve-poisoned", action="store_true",
                                  help="UNPROTECTED: skip resolve_poisoned_results; refused unless "
                                       "LEGENDS_DFS_ALLOW_POISONED=1, results stamped unprotected")
+            command.add_argument("--bulk-research", action="store_true", default=False,
+                                 help="Bulk research caller opt-out: explicitly send resolve_poisoned_results=false "
+                                      "(no LEGENDS_DFS_ALLOW_POISONED required; skips Truth Gate, results stamped unprotected)")
             command.add_argument("--allow-unverified", action="store_true",
                                  help="Return an unverified SERP (verified=false) instead of failing closed")
             command.add_argument("--resolve-goto-urls", dest="resolve_goto_urls", action="store_true", default=None,
@@ -471,7 +477,9 @@ def _run(args):
                     _country = getattr(args, "country", "US")
                     if not isinstance(_country, str) or not re.fullmatch(r"[A-Za-z]{2}", _country):
                         raise RouteError("--country must be a 2-letter ASCII ISO code (e.g. US).")
-                    if getattr(args, "no_resolve_poisoned", False):
+                    if getattr(args, "bulk_research", False):
+                        task["resolve_poisoned_results"] = False
+                    elif getattr(args, "no_resolve_poisoned", False):
                         if not allow_poisoned():
                             raise RouteError("--no-resolve-poisoned is refused: decoy defense is mandatory. Set "
                                              "LEGENDS_DFS_ALLOW_POISONED=1 for an unprotected pull.")
@@ -480,12 +488,13 @@ def _run(args):
                         task["resolve_poisoned_results"] = resolve_poisoned_default()
                     goto = getattr(args, "resolve_goto_urls", None)
                     if goto is None:
-                        goto = args.depth <= 10
+                        goto = (not getattr(args, "bulk_research", False)) and (args.depth <= 10)
                     if goto:
                         task["resolve_goto_urls"] = True
             payload, method = [task], "POST"
         if not args.execute:
             standard_path = path.removesuffix(".ai")
+            bulk_mode = bool(getattr(args, "bulk_research", False))
             preview_body = payload
             if (
                 method == "POST"
@@ -494,9 +503,11 @@ def _run(args):
                 and payload
                 and all(isinstance(t, dict) for t in payload)
             ):
-                preview_body, _ = _enforce_resolve(payload)
+                preview_body, _ = _enforce_resolve(payload, bulk_research=bulk_mode)
             result = {"preview": True, "path": path, "method": method, "body": preview_body,
                       "estimated_cost_usd": args.estimated_cost_usd, "max_cost_usd": args.max_cost_usd}
+            if method == "POST" and _is_organic_serp_request_path(standard_path):
+                result["caller_class"] = "bulk_research" if bulk_mode else "client_dossier"
             if route_name is not None:
                 result["route"] = route_name
                 if (
@@ -548,8 +559,7 @@ def _run(args):
             if method == "POST" and (args.estimated_cost_usd is None or args.max_cost_usd is None):
                 raise RouteError("Paid CLI execution requires --estimated-cost-usd and --max-cost-usd.")
             if args.command == "serp":
-                result = serp(
-                    args.keywords[0],
+                serp_kwargs = dict(
                     location_code=args.location_code,
                     location_name=getattr(args, "location_name", None),
                     language_code=args.language_code,
@@ -571,10 +581,18 @@ def _run(args):
                     estimated_cost_usd=args.estimated_cost_usd,
                     max_cost_usd=args.max_cost_usd,
                 )
+                if getattr(args, "bulk_research", False):
+                    serp_kwargs["bulk_research"] = True
+                result = serp(args.keywords[0], **serp_kwargs)
             else:
-                result = api_request(path, payload, method=method, confirm=True, timeout=args.timeout,
-                                     consumer="cli", estimated_cost_usd=args.estimated_cost_usd,
-                                     max_cost_usd=args.max_cost_usd)
+                req_kwargs = dict(
+                    method=method, confirm=True, timeout=args.timeout,
+                    consumer="cli", estimated_cost_usd=args.estimated_cost_usd,
+                    max_cost_usd=args.max_cost_usd,
+                )
+                if getattr(args, "bulk_research", False):
+                    req_kwargs["bulk_research"] = True
+                result = api_request(path, payload, **req_kwargs)
     return result
 
 
