@@ -271,5 +271,5 @@ Running a company or technical SEO operation and want verified search intelligen
 
 **Specification & benchmarks on cto-legends.com:**
 - **Module specification & architecture matrix:** [cto-legends.com/modules/legends-dataforseo](https://cto-legends.com/modules/legends-dataforseo)
-- **Related engineering dispatches:** [How to Choose MCP vs CLI Tools Without Context Bloat](https://cto-legends.com/blog?post=mcp-vs-cli) · [Routing Cursor vs Claude Code by Blast Radius and Cost](https://cto-legends.com/blog?post=cursor-vs-claude-code) · [AI Agent Governance: Markdown Knowledge Base & Vault Architecture](https://cto-legends.com/blog?post=ai-agent-governance)
-- **Ecosystem hub:** [cto-legends.com/home](https://cto-legends.com/home)
+- **Related engineering dispatches:** [How to Choose MCP vs CLI Tools Without Context Bloat](https://cto-legends.com/blog/mcp-vs-cli) · [Routing Cursor vs Claude Code by Blast Radius and Cost](https://cto-legends.com/blog/cursor-vs-claude-code) · [AI Agent Governance: Markdown Knowledge Base & Vault Architecture](https://cto-legends.com/blog/ai-agent-governance)
+- **Ecosystem hub:** [cto-legends.com](https://cto-legends.com/)
