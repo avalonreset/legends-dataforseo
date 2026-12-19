@@ -1,6 +1,6 @@
 {
   "schema": "legends-dataforseo-routes/v1",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "routes": [
     {
       "name": "whoami",
@@ -1783,6 +1783,154 @@
         "item_usd": 3.6e-05,
         "note": "Baseline estimate only; verify current pricing and request options."
       }
+    },
+    {
+      "name": "goto-url-converter",
+      "aliases": [
+        "goto-converter"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/appendix/goto_url_converter",
+      "family": "appendix",
+      "section": "appendix",
+      "mode": "live",
+      "charged": true,
+      "summary": "Resolve up to 100 Google /goto redirect URLs to final destination URLs.",
+      "estimate": {
+        "base_usd": 0.001,
+        "depth_unit": null,
+        "item_usd": 0,
+        "note": "Baseline estimate only; $0.001/task for up to 100 Google /goto URLs. Verify current pricing and request options."
+      }
+    },
+    {
+      "name": "web-mode",
+      "aliases": [
+        "google-web-mode"
+      ],
+      "kind": "api",
+      "method": "POST",
+      "path": "/serp/google/web_mode/live/advanced",
+      "family": "serp-web-mode",
+      "section": "serp",
+      "mode": "live",
+      "charged": true,
+      "summary": "Google Web Mode (udm=14 Web tab) live advanced SERP results.",
+      "estimate": {
+        "base_usd": 0.002,
+        "depth_unit": 10,
+        "item_usd": 0,
+        "note": "Baseline estimate only; 5x search-operator surcharge and calculate_rectangles add-on apply. Verify current pricing and request options."
+      }
+    },
+    {
+      "name": "web-mode-regular",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/serp/google/web_mode/live/regular",
+      "family": "serp-web-mode",
+      "section": "serp",
+      "mode": "live",
+      "charged": true,
+      "summary": "Google Web Mode (udm=14 Web tab) live regular SERP results.",
+      "estimate": {
+        "base_usd": 0.002,
+        "depth_unit": 10,
+        "item_usd": 0,
+        "note": "Baseline estimate only; 5x search-operator surcharge applies. Verify current pricing and request options."
+      }
+    },
+    {
+      "name": "web-mode-html",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/serp/google/web_mode/live/html",
+      "family": "serp-web-mode",
+      "section": "serp",
+      "mode": "live",
+      "charged": true,
+      "summary": "Google Web Mode (udm=14 Web tab) live raw HTML SERP page.",
+      "estimate": {
+        "base_usd": 0.002,
+        "depth_unit": 10,
+        "item_usd": 0,
+        "note": "Baseline estimate only; 5x search-operator surcharge applies. Verify current pricing and request options."
+      }
+    },
+    {
+      "name": "web-mode-task-post",
+      "aliases": [],
+      "kind": "api",
+      "method": "POST",
+      "path": "/serp/google/web_mode/task_post",
+      "family": "serp-web-mode",
+      "section": "serp",
+      "mode": "standard_queue",
+      "charged": true,
+      "summary": "Queue Google Web Mode (udm=14 Web tab) SERP collection; returns task id.",
+      "estimate": {
+        "base_usd": 0.0006,
+        "depth_unit": 10,
+        "item_usd": 0,
+        "note": "Baseline estimate only; $0.0006/10-result page standard queue ($0.0012 priority); 5x search-operator surcharge applies. Verify current pricing and request options."
+      }
+    },
+    {
+      "name": "web-mode-tasks-ready",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/serp/google/web_mode/tasks_ready",
+      "family": "serp-web-mode",
+      "section": "serp",
+      "mode": "free",
+      "charged": false,
+      "summary": "No-charge list of completed Google Web Mode SERP task ids.",
+      "estimate": null
+    },
+    {
+      "name": "web-mode-task-get",
+      "aliases": [
+        "web-mode-task-get-advanced"
+      ],
+      "kind": "api",
+      "method": "GET",
+      "path": "/serp/google/web_mode/task_get/advanced/{id}",
+      "family": "serp-web-mode",
+      "section": "serp",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed Google Web Mode SERP advanced task by id.",
+      "estimate": null
+    },
+    {
+      "name": "web-mode-task-get-regular",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/serp/google/web_mode/task_get/regular/{id}",
+      "family": "serp-web-mode",
+      "section": "serp",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed Google Web Mode SERP regular task by id.",
+      "estimate": null
+    },
+    {
+      "name": "web-mode-task-get-html",
+      "aliases": [],
+      "kind": "api",
+      "method": "GET",
+      "path": "/serp/google/web_mode/task_get/html/{id}",
+      "family": "serp-web-mode",
+      "section": "serp",
+      "mode": "free",
+      "charged": false,
+      "summary": "Collect a completed Google Web Mode SERP raw HTML task by id.",
+      "estimate": null
     }
   ]
 }

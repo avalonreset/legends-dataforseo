@@ -1,6 +1,6 @@
 """Public, agent-neutral DataForSEO API v3 transport."""
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 from .client import (
     AI_TIMEOUT_S, API_ROOT, ApiError, CONTENT_ANALYSIS_ENDPOINTS, CostLimitError, CredentialError,

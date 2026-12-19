@@ -89,11 +89,26 @@ retrieval charge. Completed retrievals can repeat the original submission cost:
 do not add them together as a bill. Missing cost fields are marked incomplete
 instead of being described as free. Reconcile actual billing with the provider.
 
-Supported waits: Google/Bing organic advanced/regular/html, Google Maps advanced,
-YouTube organic advanced, Google AI Mode advanced/html, ChatGPT/Gemini LLM Scraper
-advanced/html, ChatGPT/Claude/Gemini LLM Responses, and registered free task
-retrieval routes such as Google Business Profile and Google reviews. Other
-endpoints remain available through reviewed generic calls.
+Supported waits: Google/Bing organic advanced/regular/html, Google Web Mode
+advanced/regular/html, Google Maps advanced, YouTube organic advanced, Google
+AI Mode advanced/html, ChatGPT/Gemini LLM Scraper advanced/html,
+ChatGPT/Claude/Gemini LLM Responses, and registered free task retrieval routes
+such as Google Business Profile and Google reviews. Other endpoints remain
+available through reviewed generic calls.
+
+## Automatic re-parsing recovery (`tasks_fixed`)
+
+When DataForSEO deploys a parser fix after a SERP or vertical layout change,
+desktop tasks created within the preceding 24 hours are automatically re-parsed
+and listed on free `tasks_fixed` GET endpoints (`20 req/min`, up to 1,000 tasks
+per call), for example `/serp/google/organic/tasks_fixed`. DataForSEO supports
+`tasks_fixed` across SERP API, Merchant (Amazon, Google Shopping/Reviews),
+Business Data (Google My Business, Google Reviews, Google Hotels, Tripadvisor,
+Trustpilot), App Data (Google Play, App Store), and AI Optimization LLM Scraper
+(ChatGPT, Gemini). Inspect fixed task IDs via `legends-dataforseo call
+/serp/<path>/tasks_fixed --execute` (unclassified GETs require explicit
+confirmation) and re-fetch updated results with `wait` or `call` on the
+matching `task_get` endpoint without re-submitting paid POST tasks.
 
 ## DataForSEO Labs word-count numeric filters
 

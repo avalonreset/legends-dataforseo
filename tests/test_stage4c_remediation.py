@@ -794,18 +794,15 @@ def test_l04_normalize_target_domain_and_llm_mentions_chatgpt_locale():
         with pytest.raises(RouteError, match="valid domain"):
             client._normalize_target_domain(bad)
 
-    # llm_mentions platform="chat_gpt" enforces US + en
-    with pytest.raises(RouteError, match="language_code='en'"):
-        client._build_llm_mentions_task("python", platform="chat_gpt", language_code="de")
-    with pytest.raises(RouteError, match="United States"):
-        client._build_llm_mentions_task("python", platform="chat_gpt", location_code=2826)
-    with pytest.raises(RouteError, match="United States"):
-        client._build_llm_mentions_task("python", platform="chat_gpt", location_name="United Kingdom")
-
-    # Valid US/en chat_gpt and non-US google pass
+    # llm_mentions platform="chat_gpt" supports US/en plus international country/language pairs
     assert client._build_llm_mentions_task("python", platform="chat_gpt", location_code=2840, language_code="en")[1]["platform"] == "chat_gpt"
     assert client._build_llm_mentions_task("python", platform="chat_gpt", location_name="United States", language_code="en")[1]["location_name"] == "United States"
+    assert client._build_llm_mentions_task("python", platform="chat_gpt", location_code=2826, language_code="en")[1]["location_code"] == 2826
+    assert client._build_llm_mentions_task("python", platform="chat_gpt", location_code=2276, language_code="de")[1]["language_code"] == "de"
+    assert client._build_llm_mentions_task("python", platform="chat_gpt", location_name="United Kingdom", language_code="en")[1]["location_name"] == "United Kingdom"
     assert client._build_llm_mentions_task("python", platform="google", location_code=2826, language_code="de")[1]["location_code"] == 2826
+    with pytest.raises(RouteError, match="platform must be"):
+        client._build_llm_mentions_task("python", platform="bing")
 
 
 # --- N-01: Evergreen slot-2 SVG, README alt text, docs/INSTALL.md, CITATION.cff parity ----------
@@ -824,7 +821,7 @@ def test_n01_evergreen_card_readme_install_and_citation_parity(tmp_path):
 
     install = (root / "docs" / "INSTALL.md").read_text(encoding="utf-8")
     assert "0.1.12" not in install
-    assert "v0.2.0" in install
+    assert "v0.2.1" in install
 
     # _check_version_parity catches CITATION.cff drift
     import importlib.util

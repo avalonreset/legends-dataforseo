@@ -297,6 +297,26 @@ def _extract_city_token(task_data: dict[str, Any] | None, keyword: str) -> str |
     return None
 
 
+def _iter_organic_items(items: Any) -> list[dict[str, Any]]:
+    """Return organic items in SERP order, including nested organic items inside `results_container`."""
+    if not isinstance(items, list):
+        return []
+    found: list[dict[str, Any]] = []
+    for entry in items:
+        if not isinstance(entry, dict):
+            continue
+        entry_type = entry.get("type")
+        if entry_type == "organic":
+            found.append(entry)
+        elif entry_type == "results_container":
+            nested = entry.get("items")
+            if isinstance(nested, list):
+                for child in nested:
+                    if isinstance(child, dict) and child.get("type") == "organic":
+                        found.append(child)
+    return found
+
+
 def assess_serp_integrity(
     result_block: dict[str, Any],
     *,
@@ -316,11 +336,9 @@ def assess_serp_integrity(
             "decoy": assess_decoy_signals({}, task_data=task_data),
         }
 
-    organic_items: list[dict[str, Any]] = []
-    for entry in items:
-        if isinstance(entry, dict) and entry.get("type") == "organic":
-            normalize_organic_item(entry)
-            organic_items.append(entry)
+    organic_items = _iter_organic_items(items)
+    for entry in organic_items:
+        normalize_organic_item(entry)
 
     organic_count = len(organic_items)
     goto_wrapped_count = sum(1 for item in organic_items if item.get("goto_wrapped") is True)
@@ -418,7 +436,7 @@ def normalize_serp_envelope(
             items = res_obj.get("items")
             if not isinstance(items, list):
                 continue
-            has_organic = any(isinstance(i, dict) and i.get("type") == "organic" for i in items)
+            has_organic = bool(_iter_organic_items(items))
             if has_organic or (is_organic_endpoint and items):
                 res_obj["serp_integrity"] = assess_serp_integrity(res_obj, task_data=task_data)
     return envelope
@@ -509,12 +527,10 @@ def organic_item_site_key(entry: dict[str, Any]) -> str | None:
 
 
 def organic_site_keys(result_block: dict[str, Any], *, limit: int = 10) -> list[str]:
-    """Ordered unique site keys of the first `limit` organic items."""
+    """Ordered unique site keys of the first `limit` organic items (including nested `results_container`)."""
     keys: list[str] = []
     items = result_block.get("items") if isinstance(result_block, dict) else None
-    for entry in items if isinstance(items, list) else []:
-        if not isinstance(entry, dict) or entry.get("type") != "organic":
-            continue
+    for entry in _iter_organic_items(items):
         key = organic_item_site_key(entry)
         if key and key not in keys:
             keys.append(key)
@@ -663,7 +679,7 @@ def assess_decoy_signals(
         th.update(thresholds)
     items = result_block.get("items") if isinstance(result_block, dict) else None
     items = items if isinstance(items, list) else []
-    organic = [i for i in items if isinstance(i, dict) and i.get("type") == "organic"]
+    organic = _iter_organic_items(items)
     from_web = sum(1 for i in organic if isinstance(i.get("checks"), list) and "from_web" in i["checks"])
     top10 = organic_site_keys(result_block, limit=10)
     top20 = organic_site_keys(result_block, limit=20)

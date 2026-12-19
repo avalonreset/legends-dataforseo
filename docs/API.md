@@ -175,7 +175,7 @@ note that `_lite` endpoints return flattened payloads at the exact same
 `CONTENT_ANALYSIS_ENDPOINTS` (all 6 live route mappings), `ai_mode()`,
 `llm_scraper()` (for `provider="chatgpt"`, pass `force_web_search=True` when
 live web citations in `sources` / `search_results` are required, as ChatGPT may
-otherwise answer from parametric memory), `llm_responses()`, `llm_mentions()`, `domain_technologies()`,
+otherwise answer from parametric memory), `llm_responses()`, `llm_mentions()` (supports international country/language pairs for both `google` and `chat_gpt`), `domain_technologies()`,
 and `content_analysis()`. All six validate provider/endpoint-specific parameter
 constraints offline before calling `api_request()` (so `confirm=True` and
 `estimated_cost_usd` / `max_cost_usd` preflight guards always apply). DataForSEO
@@ -198,10 +198,13 @@ the task depth/page count, mandatory resolve page, and 5x search-operator
 surcharge across `keyword` and `url` `q=` parameters)
 and raises `RouteError` for an explicit non-true value or for `udm=14` /
 `udm=web` tasks (including URL-encoded variants and even when the escape hatch
-is set alongside `resolve_poisoned_results=True`), which DataForSEO cannot combine with resolve. Organic result
+is set alongside `resolve_poisoned_results=True`), which DataForSEO cannot combine with resolve (use `/serp/google/web_mode/*` routes instead for Google Web Mode SERPs). Organic result
 envelopes (`live/*` and standard-queue `task_get/{advanced,regular,html}/{id}`)
-are normalized and stamped; a `task_get` reads protection from the task data
-echo. `resolve_goto_urls` is never injected by `api_request` (it adds redirect
+are normalized and stamped (including nested `type: "organic"` items inside
+Google Shops `results_container` blocks); a `task_get` reads protection from the task data
+echo. Live `serp()` and `serp_bulk(..., mode="live")` enforce DataForSEO's
+`1..200` depth maximum, while `serp_bulk(..., mode="queue")` and `maps()`
+accept `1..700`. `resolve_goto_urls` is never injected by `api_request` (it adds redirect
 unwrap latency); `serp(resolve_goto_urls=None)` sends it for `depth <= 10` and
 omits it for deeper rank tracking, and `True` / `False` force it. The only escape
 hatch is `LEGENDS_DFS_ALLOW_POISONED=1` (`ALLOW_POISONED_ENV`, checked by

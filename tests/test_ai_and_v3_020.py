@@ -108,8 +108,8 @@ def _mock_transport(monkeypatch):
 def test_v020_route_catalog_entries_aliases_and_wait_support():
     assert len(V020_ROUTES) == 48
     catalog = load_routes()
-    assert catalog["version"] == "0.2.0"
-    assert len(catalog["routes"]) == 101
+    assert catalog["version"] == "0.2.1"
+    assert len(catalog["routes"]) == 110
     for name, (section, method, path, mode, usd) in V020_ROUTES.items():
         route = route_for(name)
         assert (route["section"], route["method"], route["path"], route["mode"]) == (section, method, path, mode)

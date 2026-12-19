@@ -587,7 +587,20 @@ def try_aio_corroborated_repair(
         }
 
     original_dfs_top10 = organic_site_keys(result_block, limit=10)
-    non_organic = [it for it in items if not (isinstance(it, dict) and it.get("type") == "organic")]
+    non_organic = [
+        it for it in items
+        if not (
+            isinstance(it, dict)
+            and (
+                it.get("type") == "organic"
+                or (
+                    it.get("type") == "results_container"
+                    and isinstance(it.get("items"), list)
+                    and any(isinstance(c, dict) and c.get("type") == "organic" for c in it["items"])
+                )
+            )
+        )
+    ]
     repaired_organics: list[dict[str, Any]] = []
     for src in ind_items[:10]:
         if not _is_valid_independent_url(src.get("url")):

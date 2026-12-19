@@ -221,7 +221,7 @@ def estimate_cost(operation: str, *, tasks: int = 1, depth: int = 0,
     elif model:
         multiplier = max(1, math.ceil(depth / model["depth_unit"])) if model.get("depth_unit") else 1
         amount = round(tasks * (model["base_usd"] * multiplier + model.get("item_usd", 0) * items), 6)
-        if route["path"].startswith("/serp/google/organic/") and has_serp_cost_multiplier_operator(keyword):
+        if route["path"].startswith(("/serp/google/organic/", "/serp/google/web_mode/")) and has_serp_cost_multiplier_operator(keyword):
             operator_multiplier = SERP_OPERATOR_COST_MULTIPLIER
             amount = round(amount * operator_multiplier, 6)
     result: dict[str, Any] = {
@@ -266,6 +266,29 @@ def _organic_serp_operator_floor(standard_path: str, payload: list[dict[str, Any
         if isinstance(paa_clicks, (int, float)) and not isinstance(paa_clicks, bool) and math.isfinite(paa_clicks) and paa_clicks > 0:
             addons_usd += 0.00015 * min(4, math.ceil(paa_clicks))
         total += base_usd + resolve_usd + addons_usd
+    return round(total, 6), max_mult
+
+
+def _web_mode_serp_operator_floor(standard_path: str, payload: list[dict[str, Any]]) -> tuple[float, int]:
+    """Return (minimum_baseline_usd, max_operator_multiplier) for Google Web Mode SERP task payloads."""
+    is_queue = standard_path.endswith("/task_post")
+    route_name = "web-mode-task-post" if is_queue else "web-mode"
+    total = 0.0
+    max_mult = 1
+    for task in payload:
+        kw_probe = "site:x" if _task_has_operator(task) else None
+        d = _task_effective_depth(task)
+        est = estimate_cost(route_name, tasks=1, depth=d, keyword=kw_probe)
+        op_mult = int(est.get("operator_cost_multiplier") or 1)
+        if op_mult > max_mult:
+            max_mult = op_mult
+        base_usd = float(est["estimated_cost_usd"] or round((0.0006 if is_queue else 0.002) * op_mult, 6))
+        if is_queue and task.get("priority") == 2:
+            base_usd = round(base_usd * 2, 6)
+        addons_usd = 0.0
+        if task.get("calculate_rectangles") is True:
+            addons_usd += (0.0012 if task.get("priority") == 2 else 0.0006) if is_queue else 0.002
+        total += base_usd + addons_usd
     return round(total, 6), max_mult
 
 
@@ -476,6 +499,13 @@ def api_request(
         raise RouteError("Live AI Optimization scraper, response, and mentions requests accept one task per call.")
     if verb == "POST" and standard_path.startswith("/ai_optimization/") and standard_path.endswith("/task_post") and len(payload) > 100:
         raise RouteError("AI Optimization queue requests accept at most 100 tasks per call.")
+    if verb == "POST" and standard_path == "/appendix/goto_url_converter":
+        for task in payload:
+            urls = task.get("goto_urls")
+            if not isinstance(urls, list) or not urls or any(not isinstance(u, str) or not u.strip() for u in urls):
+                raise RouteError("goto_url_converter requires each task to include a nonempty goto_urls list of URL strings.")
+            if len(urls) > 100:
+                raise RouteError("goto_url_converter accepts at most 100 URLs in goto_urls per task.")
     if timeout is None:
         if standard_path.startswith("/serp/"):
             timeout = SERP_TIMEOUT_S
@@ -505,6 +535,12 @@ def api_request(
             caller_estimate = est_val
             floor_usd, operator_mult = _organic_serp_operator_floor(standard_path, payload)
             estimated_cost_usd = max(est_val, floor_usd)
+    elif verb == "POST" and _is_web_mode_serp_request_path(standard_path) and estimated_cost_usd is not None:
+        est_val = _money(estimated_cost_usd, "estimated_cost_usd")
+        caller_estimate = est_val
+        floor_usd, operator_mult = _web_mode_serp_operator_floor(standard_path, payload)
+        floor_route = "web-mode-task-post" if standard_path.endswith("/task_post") else "web-mode"
+        estimated_cost_usd = max(est_val, floor_usd)
     elif verb == "POST" and estimated_cost_usd is not None:
         matched_route = _charged_post_route_for_path(standard_path)
         if matched_route is not None:
@@ -644,6 +680,8 @@ _ORGANIC_REQUEST_RE = re.compile(r"^/serp/google/organic/(?:live/(?:advanced|reg
 # Responses that carry organic items to normalize and stamp (live pulls and standard-queue task_get).
 _ORGANIC_RESULT_RE = re.compile(
     r"^/serp/google/organic/(?:live/(?:advanced|regular|html)|task_get/(?:advanced|regular|html)/[A-Za-z0-9_-]+)$")
+# Google Web Mode (udm=14 Web tab) requests: omit resolve_poisoned_results, keep 5x operator & depth floors.
+_WEB_MODE_REQUEST_RE = re.compile(r"^/serp/google/web_mode/(?:live/(?:advanced|regular|html)|task_post)$")
 
 
 def _is_organic_serp_request_path(standard_path: str) -> bool:
@@ -652,6 +690,10 @@ def _is_organic_serp_request_path(standard_path: str) -> bool:
 
 def _is_organic_serp_result_path(standard_path: str) -> bool:
     return bool(_ORGANIC_RESULT_RE.match(standard_path))
+
+
+def _is_web_mode_serp_request_path(standard_path: str) -> bool:
+    return bool(_WEB_MODE_REQUEST_RE.match(standard_path))
 
 
 # Backward-compatible alias (0.1.12 drafts).
@@ -706,7 +748,8 @@ def _enforce_resolve(
         if is_web and value is True:
             raise RouteError(
                 "udm=14 / udm=web cannot be combined with resolve_poisoned_results=true; "
-                "DataForSEO rejects this parameter combination."
+                "DataForSEO rejects this parameter combination. Use /serp/google/web_mode/* (web-mode routes) "
+                "for Google Web Mode SERPs."
             )
         if bulk_research:
             if value is True:
@@ -721,7 +764,8 @@ def _enforce_resolve(
             continue
         if is_web and not escape:
             raise RouteError("udm=14 / udm=web cannot be combined with resolve_poisoned_results; such tasks bypass "
-                             f"decoy defense and need {ALLOW_POISONED_ENV}=1 (results are stamped unprotected).")
+                             f"decoy defense and need {ALLOW_POISONED_ENV}=1 (results are stamped unprotected), "
+                             "or use /serp/google/web_mode/* (web-mode routes) for Google Web Mode SERPs.")
         if value is None and not is_web:
             body["resolve_poisoned_results"] = True
             injected += 1
@@ -974,8 +1018,8 @@ def _serp_impl(
 
     if not isinstance(keyword, str) or not keyword.strip():
         raise RouteError("keyword must be a nonempty string.")
-    if type(depth) is not int or depth < 1 or depth > 700:
-        raise ValueError("depth must be an integer between 1 and 700")
+    if type(depth) is not int or depth < 1 or depth > 200:
+        raise ValueError("depth must be an integer between 1 and 200")
     if type(max_poison_retries) is not int or max_poison_retries < 0:
         raise ValueError("max_poison_retries must be a nonnegative integer")
     if type(verify_no_swap) is not bool:
@@ -1684,8 +1728,9 @@ def serp_bulk(
         raise RouteError("Live bulk SERP requests accept exactly one keyword per call.")
     if mode == "queue" and len(cleaned) > 100:
         raise RouteError("Queued bulk SERP requests accept at most 100 keywords per call.")
-    if type(depth) is not int or depth < 1 or depth > 700:
-        raise ValueError("depth must be an integer between 1 and 700")
+    max_depth = 200 if mode == "live" else 700
+    if type(depth) is not int or depth < 1 or depth > max_depth:
+        raise ValueError(f"depth must be an integer between 1 and {max_depth}")
     if mode == "queue" and (type(priority) is not int or priority not in (1, 2)):
         raise ValueError("priority must be 1 or 2 for queue mode")
     if type(resolve_goto_urls) is not bool:
@@ -2391,19 +2436,6 @@ def _build_llm_mentions_task(
         norm_platform = "chat_gpt" if platform.strip().lower() in ("chat_gpt", "chatgpt") else platform.strip().lower()
         if norm_platform not in ("google", "chat_gpt"):
             raise RouteError("platform must be 'google' or 'chat_gpt'.")
-        if norm_platform == "chat_gpt":
-            if task["language_code"].lower() != "en":
-                raise RouteError("platform='chat_gpt' in llm_mentions only supports language_code='en'.")
-            if "location_name" in task and task["location_name"].strip().lower() != "united states":
-                raise RouteError(
-                    "platform='chat_gpt' in llm_mentions only supports United States "
-                    "(location_code=2840 or location_name='United States')."
-                )
-            if "location_code" in task and task["location_code"] != 2840:
-                raise RouteError(
-                    "platform='chat_gpt' in llm_mentions only supports United States "
-                    "(location_code=2840 or location_name='United States')."
-                )
         task["platform"] = norm_platform
     if norm_ep == "multi-target":
         task["targets"] = _normalize_llm_mentions_multi_targets(target, target_type)

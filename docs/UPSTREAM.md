@@ -1,12 +1,12 @@
 # Upstream tracking
 
-Baseline reviewed **2026-12-03**:
+Baseline reviewed **2026-12-19**:
 
 | Source | Reviewed value |
 | --- | --- |
 | Official npm package | `dataforseo-mcp-server` |
-| npm `latest` version | `3.1.4` |
-| Published package `gitHead` | `e15d289ae228fdb8d3f4ad0d4b70d8148cb400a4` |
+| npm `latest` version | `3.1.6` |
+| Published package `gitHead` | `43778f934f77e572853f034de825e0051d371fe0` |
 | DataForSEO API used by this kit | HTTP API v3 |
 
 The kit is an independent Python implementation calling DataForSEO directly.
@@ -18,25 +18,34 @@ DataForSEO's current universal server exposes four tools: `docs_index`,
 `docs_list_sections`, `docs_search`, and `api_request`. It also offers a standalone
 CLI. The old 80-plus-tool server is a deprecated generation and is not the basis
 for current comparisons. See the [official announcement](https://dataforseo.com/help-center/dataforseo-new-mcp-server-and-cli-connection-a-quickstart-guide)
-and [the reviewed package manifest](https://github.com/dataforseo/mcp-server-typescript/blob/e15d289ae228fdb8d3f4ad0d4b70d8148cb400a4/package.json).
+and [the reviewed package manifest](https://github.com/dataforseo/mcp-server-typescript/blob/43778f934f77e572853f034de825e0051d371fe0/package.json).
 
-## Upstream `3.1.4` middleware parity and fail-closed defense
+## Upstream `3.1.6` parity and fail-closed defense
 
-In `dataforseo-mcp-server` `3.1.4` (published `2026-12-01`, commit
-`e15d289ae228fdb8d3f4ad0d4b70d8148cb400a4`), upstream added request middleware
-for `resolve_poisoned_results` (`resolve-poisoned-results-api-request-middleware.ts`)
-and `resolve_goto_urls` (`resolve-goto-urls-api-request-middleware.ts`) on
-Google organic SERP requests, keeping the four-tool contract (`docs_index`,
-`docs_list_sections`, `docs_search`, `api_request`).
+Between `3.1.4` and `3.1.6` (published `2026-12-09`, commit
+`43778f934f77e572853f034de825e0051d371fe0`), `dataforseo-mcp-server` added
+`x-*` client header forwarding (`3.1.5`) and `PUBLIC_BASE_URL` RFC 9728 OAuth
+metadata pinning (`3.1.6`) while preserving the four-tool contract (`docs_index`,
+`docs_list_sections`, `docs_search`, `api_request`) and the `3.1.4`
+`resolve_poisoned_results` / `resolve_goto_urls` SERP middlewares.
 
-`legends-dataforseo` maintains full parameter parity and layers fail-closed
-verification on top of those provider controls:
+Alongside the `3.1.6` MCP baseline, DataForSEO HTTP API v3 shipped December 2026
+updates that `legends-dataforseo` tracks directly:
 
-- **Mandatory `resolve_poisoned_results: true`:** enforced across Google organic
-  live (`advanced`, `regular`, `html`) and standard-queue (`task_post`) requests,
-  with incompatible `udm=14` / `udm=web` parameters rejected before HTTP and the
-  mandatory resolve page + 5x search-operator multiplier factored into preflight
-  cost floors.
+- **Mandatory `resolve_poisoned_results: true` + Dec 21 bulk opt-out:** enforced
+  across protected Google organic live (`advanced`, `regular`, `html`) and
+  standard-queue (`task_post`) requests, while `serp_bulk()` / `bulk_research=True`
+  (`--bulk-research`) explicitly sends `resolve_poisoned_results: false` for
+  cost-sensitive bulk research ahead of DataForSEO's December 21, 2026 default flip.
+- **Dedicated Google Web Mode (`udm=14`) and batch `/goto` converter:**
+  `/serp/google/web_mode/*` (`web-mode` live + queue routes) and
+  `/appendix/goto_url_converter` (`goto-url-converter`, `$0.001/task`, up to 100
+  URLs) are registered in `routes.json`, while `udm=14` / `udm=web` stays blocked
+  on `google/organic` (pointing callers to `web_mode`).
+- **International ChatGPT LLM Mentions and `results_container` Shops handling:**
+  `llm_mentions(platform="chat_gpt")` passes through all 16 country/language
+  combinations (13 countries / 10 languages), and `serp_integrity.py` normalizes
+  and inspects nested `type: "organic"` store cards inside `results_container`.
 - **Latency-aware `resolve_goto_urls`:** sent automatically by `serp()` on
   page-1 pulls (`depth <= 10`) and omitted on deeper rank tracking where
   redirect unwrapping adds substantial latency, while breadcrumb and closed
@@ -62,7 +71,7 @@ verification on top of those provider controls:
 The official CLI has documentation lookup and response filtering too, and its
 reviewed implementation defaults to `.ai` mode. Those are not unique kit
 advantages. Its MCP and HTTP transport integrations serve a different deployment
-need. Review [the official CLI reference at the baseline commit](https://github.com/dataforseo/mcp-server-typescript/blob/e15d289ae228fdb8d3f4ad0d4b70d8148cb400a4/SKILL.md)
+need. Review [the official CLI reference at the baseline commit](https://github.com/dataforseo/mcp-server-typescript/blob/43778f934f77e572853f034de825e0051d371fe0/SKILL.md)
 for its current contract.
 
 `.ai` is an explicit provider-format opt-in in this kit. A live verification of

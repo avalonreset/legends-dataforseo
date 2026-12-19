@@ -19,8 +19,10 @@ from .client import (CONTENT_ANALYSIS_ENDPOINTS, LLM_MENTIONS_ENDPOINTS, MAX_RES
                      _build_domain_technologies_task, _build_llm_mentions_task,
                      _build_llm_responses_task, _build_llm_scraper_task,
                      _enforce_resolve, _is_organic_serp_request_path,
+                     _is_web_mode_serp_request_path,
                      _organic_serp_operator_floor, _safe_local_path,
-                     _task_has_operator, api_request, competitors, credential_status,
+                     _task_has_operator, _web_mode_serp_operator_floor,
+                     api_request, competitors, credential_status,
                      estimate_cost, load_routes,
                      ranked_keywords, relevant_pages, route_for, normalize_path,
                      resolve_poisoned_default, serp)
@@ -460,8 +462,9 @@ def _run(args):
                 else:
                     task["location_code"] = args.location_code
             else:
-                if not 1 <= args.depth <= 700:
-                    raise RouteError("--depth must be between 1 and 700.")
+                max_depth = 700 if args.command == "maps" else 200
+                if not 1 <= args.depth <= max_depth:
+                    raise RouteError(f"--depth must be between 1 and {max_depth}.")
                 task.update(keyword=args.keywords[0], depth=args.depth)
                 if args.command == "maps":
                     task["location_coordinate"] = args.location_coordinate
@@ -545,11 +548,14 @@ def _run(args):
                 }
             if (
                 method == "POST"
-                and _is_organic_serp_request_path(standard_path)
+                and (_is_organic_serp_request_path(standard_path) or _is_web_mode_serp_request_path(standard_path))
                 and isinstance(preview_body, list)
                 and any(isinstance(t, dict) and _task_has_operator(t) for t in preview_body)
             ):
-                floor_usd, op_mult = _organic_serp_operator_floor(standard_path, preview_body)
+                if _is_organic_serp_request_path(standard_path):
+                    floor_usd, op_mult = _organic_serp_operator_floor(standard_path, preview_body)
+                else:
+                    floor_usd, op_mult = _web_mode_serp_operator_floor(standard_path, preview_body)
                 result["operator_cost_multiplier"] = op_mult
                 result["operator_baseline_cost_usd"] = floor_usd
                 result["warning"] = (

@@ -40,7 +40,7 @@ task body, and `baseline_cost_usd` preflight estimate. The `serp` preview includ
 `https://api.firecrawl.dev/v2/search` using `FIRECRAWL_API_KEY` from the
 environment (set `FIRECRAWL_DISABLE_USER_ENV=1` to disable the Windows
 user-environment fallback). `doctor` reports the boolean
-`firecrawl_api_key_configured` without printing the key. The 101-route registry
+`firecrawl_api_key_configured` without printing the key. The 110-route registry
 includes endpoint descriptions beyond the named helpers (`serp`, `ai-mode`,
 `llm-scraper`, `llm-responses`, `llm-mentions`, `maps`, `demand`, `business`,
 `competitors`, `ranked-keywords`, `relevant-pages`, `domain-tech`, and
@@ -89,7 +89,7 @@ status; polling and retry decisions belong to the caller.
 | `--model-name` | Required provider model identifier for `llm-responses` (inspect free `llm-models-*` routes). |
 | `--endpoint` | Sub-endpoint selector for `llm-mentions` (15 lanes, default `target-metrics-lite`; note flattened `_lite` endpoints carry the exact same `$0.10/task + $0.001/row` pricing as full LLM Mentions) or `content-analysis` (6 lanes, default `summary`). |
 | `--target-type` | Positional target entity type for `llm-mentions` (`keyword`, `domain`, or `url`; default `keyword`). |
-| `--platform` | Optional AI platform filter for `llm-mentions` (`google` or `chat_gpt`; omit for both). |
+| `--platform` | Optional AI platform filter for `llm-mentions` (`google` or `chat_gpt`; omit for both; `chat_gpt` passes international country/language pairs through to DataForSEO). |
 | `--force-web-search` | Force live web search on `llm-scraper` (ChatGPT only; required when live web citations in `sources` / `search_results` are needed, as ChatGPT may otherwise answer from parametric memory) or `llm-responses` (ChatGPT/Claude). |
 | `--expand-citations` | Expand citation drawers in raw HTML output on `ai-mode --mode html` and `llm-scraper --mode html`. |
 | `--calculate-rectangles` | Include element bounding rectangles on `ai-mode --mode advanced`. |
@@ -111,7 +111,7 @@ status; polling and retry decisions belong to the caller.
 | `--location-code` | SERP/demand/business/Labs location code; default `2840`. |
 | `--location-name` | Optional canonical location name for `serp` and `business`. |
 | `--location-coordinate` | Required Maps coordinate and zoom value. |
-| `--depth` | SERP/Maps result depth (`1..700`); defaults 10/100 respectively. |
+| `--depth` | Live `serp` result depth (`1..200`, default 10) or `maps` result depth (`1..700`, default 100). Standard-queue organic tasks via `call` or `serp_bulk(mode="queue")` support `1..700`. |
 | `--keyword` | Optional `estimate` keyword for Google organic SERP routes; applies the 5x search-operator surcharge when present. |
 | `--device` | Optional `serp` device (`desktop` or `mobile`). |
 | `--os` | Optional `serp` operating system filter. |

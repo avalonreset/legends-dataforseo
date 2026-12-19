@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1 - 2026-12-19
+
+Pre-December 21 bulk research opt-out, international ChatGPT LLM Mentions, December 2026 DataForSEO v3 endpoints (`goto_url_converter` and `web_mode`), Google Shops `results_container` support, and upstream 3.1.6 baseline refresh:
+
+- **Dec 21 `resolve_poisoned_results` Bulk Research Opt-Out (`client.py`, `cli.py`)**: ships `serp_bulk()` and `bulk_research=True` (`--bulk-research` on `serp` and `call`), explicitly sending `"resolve_poisoned_results": false` for cost-sensitive bulk research workloads ahead of DataForSEO's December 21, 2026 default-on flip (`+1 base price`) while keeping mandatory fail-closed protection on client/dossier pulls.
+- **International ChatGPT LLM Mentions (`client.py`, `docs/AGENT-RECIPE.md`)**: removed the stale US/English-only `RouteError` lock in `llm_mentions()` so `platform="chat_gpt"` works across all 16 country/language pairs DataForSEO shipped on December 10 (13 countries / 10 languages) and future upstream locale expansions.
+- **9 New DataForSEO v3 Routes (`routes.json` grows from 101 to 110 routes)**:
+  - **`goto-url-converter` (`/appendix/goto_url_converter`, `$0.001/task`)**: batch-resolve up to 100 Google `/goto` redirect URLs per task with offline `goto_urls` validation (`1..100` nonempty strings).
+  - **Google Web Mode SERP (`web-mode`, `web-mode-regular`, `web-mode-html`, `web-mode-task-post`, `web-mode-tasks-ready`, `web-mode-task-get`, `web-mode-task-get-regular`, `web-mode-task-get-html`)**: dedicated `udm=14` Google Web tab live and standard-queue routes with 5x search-operator preflight guards, `calculate_rectangles` floor checks, and automatic `wait` / `wait_task()` GET polling. Passing `udm=14` / `udm=web` on `google/organic` remains blocked and now points callers to `/serp/google/web_mode/*`.
+- **Google Shops `results_container` Support (`serp_integrity.py`, `truth_gate.py`)**: `assess_serp_integrity()`, `normalize_serp_envelope()`, `organic_site_keys()`, `assess_decoy_signals()`, and AIO-corroborated repair now inspect and normalize nested `type: "organic"` items inside `type: "results_container"` blocks (such as Google's `is_store` Shops section).
+- **Live Organic `depth` Alignment & `tasks_fixed` Documentation (`client.py`, `cli.py`, `docs/AGENT-RECIPE.md`, `docs/WORKFLOWS.md`)**: aligned live Google organic depth validation (`serp()`, `serp_bulk(mode="live")`, and CLI `serp --depth`) to DataForSEO's documented `1..200` maximum while keeping standard-queue `serp_bulk(mode="queue")` and `maps()` at `1..700`. Documented free `tasks_fixed` automatic re-parsing across SERP, Merchant, Business Data, App Data, and AI Optimization LLM Scraper.
+- **Upstream Baseline `3.1.6` (`scripts/check_upstream.py`, `docs/UPSTREAM.md`, `docs/VERIFICATION.md`)**: updated tracked `dataforseo-mcp-server` baseline from `3.1.4` (`e15d289ae228...`) to `3.1.6` (`43778f934f77e572853f034de825e0051d371fe0`).
+
 ## 0.2.0 - 2026-12-03
 
 AI/LLM SERP expansion, high-value v3 route coverage, upstream 3.1.4 parity, and Independent SERP Truth Gate release:

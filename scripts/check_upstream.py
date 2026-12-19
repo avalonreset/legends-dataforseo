@@ -5,8 +5,8 @@ import json
 from urllib.error import URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-BASELINE_VERSION = "3.1.4"
-BASELINE_COMMIT = "e15d289ae228fdb8d3f4ad0d4b70d8148cb400a4"
+BASELINE_VERSION = "3.1.6"
+BASELINE_COMMIT = "43778f934f77e572853f034de825e0051d371fe0"
 SOURCE_URL = "https://registry.npmjs.org/dataforseo-mcp-server/latest"
 MAX_BYTES = 1024 * 1024
 
