@@ -9,7 +9,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-ff0000?style=flat-square&labelColor=000000)](docs/INSTALL.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff0000?style=flat-square&labelColor=000000)](LICENSE)
 
-[![CTO Legends Module](https://img.shields.io/badge/cto--legends-module%20spec%20%26%20handoff-ff0000?style=flat-square&labelColor=000000)](https://cto-legends.com/modules/legends-dataforseo) **Live module spec & agent handoff:** [cto-legends.com/modules/legends-dataforseo](https://cto-legends.com/modules/legends-dataforseo) | **Free AI readiness grader:** [cto-legends.com/grade](https://cto-legends.com/grade)
+[![cto-legends module](https://img.shields.io/badge/cto--legends-module%20spec%20%26%20handoff-ff0000?style=flat-square&labelColor=000000)](https://cto-legends.com/modules/legends-dataforseo) **Live module spec & agent handoff:** [cto-legends.com/modules/legends-dataforseo](https://cto-legends.com/modules/legends-dataforseo) | **Free AI readiness grader:** [cto-legends.com/grade](https://cto-legends.com/grade)
 
 Point a raw Python script or an ambient MCP wrapper at a search API and three things break silently: Google feeds automated requests synthetic decoy SERPs where the top ten barely resembles a real browser, organic URLs arrive wrapped in opaque `google.com/goto` redirect links, and an eight-megabyte JSON response floods your coding agent's context window on the very first turn.
 
@@ -105,7 +105,7 @@ Want verified search results and keyword demand without opening a vendor account
 
 This module stays 100% local, free, and MIT open source on your own accounts. That does not change.
 
-If you want pay-per-run audits without vendor accounts or subscriptions, [Legends Gambit](https://cto-legends.com/gambit) (**Legends Gambit: SEO MCP Server & Market Intelligence (by CTO Legends)**, open beta) is one optional MCP intelligence plug-in beside it:
+If you want pay-per-run audits without vendor accounts or subscriptions, [Legends Gambit](https://cto-legends.com/gambit) (**Legends Gambit: SEO MCP Server & Market Intelligence (by cto-legends)**, open beta) is one optional MCP intelligence plug-in beside it:
 
 - One Streamable HTTP endpoint (`https://gambit.cto-legends.com/mcp`) and one Bearer API key. Works in Claude Code, Cursor, Antigravity, Claude Desktop, and OpenCode (open read-only `initialize` and `tools/list` discovery)
 - Non-expiring prepaid wallet ($10 starter top-up), zero vendor accounts, zero subscriptions
