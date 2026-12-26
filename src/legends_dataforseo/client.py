@@ -635,11 +635,11 @@ def api_request(
                 pass
     if result.get("status_code") != 20000:
         raise ApiError("DataForSEO rejected the response envelope; inspect ApiError.response.", response=result)
-    if _is_organic_serp_result_path(standard_path):
+    if _is_organic_serp_result_path(standard_path) or _is_web_mode_serp_result_path(standard_path):
         from .serp_integrity import normalize_serp_envelope, stamp_envelope_verified
         normalize_serp_envelope(result, endpoint=standard_path)
         # Raw calls (live pulls and queued task_get) skip serp()'s optional verification pull.
-        # task_get has resolve_sent None, so protection is read from the task data echo.
+        # task_get and web_mode have resolve_sent None, so protection is read from the task data echo.
         stamp_envelope_verified(result, verification={"status": "not_run"}, resolve_sent=resolve_sent)
     return result
 
@@ -682,6 +682,9 @@ _ORGANIC_RESULT_RE = re.compile(
     r"^/serp/google/organic/(?:live/(?:advanced|regular|html)|task_get/(?:advanced|regular|html)/[A-Za-z0-9_-]+)$")
 # Google Web Mode (udm=14 Web tab) requests: omit resolve_poisoned_results, keep 5x operator & depth floors.
 _WEB_MODE_REQUEST_RE = re.compile(r"^/serp/google/web_mode/(?:live/(?:advanced|regular|html)|task_post)$")
+# Google Web Mode responses also carry /goto-wrapped organic items that must be normalized and stamped unprotected.
+_WEB_MODE_RESULT_RE = re.compile(
+    r"^/serp/google/web_mode/(?:live/(?:advanced|regular|html)|task_get/(?:advanced|regular|html)/[A-Za-z0-9_-]+)$")
 
 
 def _is_organic_serp_request_path(standard_path: str) -> bool:
@@ -694,6 +697,10 @@ def _is_organic_serp_result_path(standard_path: str) -> bool:
 
 def _is_web_mode_serp_request_path(standard_path: str) -> bool:
     return bool(_WEB_MODE_REQUEST_RE.match(standard_path))
+
+
+def _is_web_mode_serp_result_path(standard_path: str) -> bool:
+    return bool(_WEB_MODE_RESULT_RE.match(standard_path))
 
 
 # Backward-compatible alias (0.1.12 drafts).

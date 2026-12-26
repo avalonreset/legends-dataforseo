@@ -421,7 +421,8 @@ def normalize_serp_envelope(
         return envelope
 
     is_organic_endpoint = bool(
-        isinstance(endpoint, str) and "/serp/google/organic/" in endpoint
+        isinstance(endpoint, str)
+        and ("/serp/google/organic/" in endpoint or "/serp/google/web_mode/" in endpoint)
     )
     for task in tasks:
         if not isinstance(task, dict):

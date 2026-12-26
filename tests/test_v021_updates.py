@@ -273,6 +273,79 @@ def test_web_mode_omits_resolve_poisoned_enforces_5x_operator_and_udm_points_to_
         )
 
 
+def test_web_mode_responses_normalize_goto_and_stamp_unprotected(monkeypatch):
+    assert client._is_web_mode_serp_result_path("/serp/google/web_mode/live/advanced")
+    assert client._is_web_mode_serp_result_path("/serp/google/web_mode/live/regular")
+    assert client._is_web_mode_serp_result_path("/serp/google/web_mode/task_get/advanced/abc-123")
+    assert client._is_web_mode_serp_result_path("/serp/google/web_mode/task_get/regular/abc-123")
+    assert not client._is_web_mode_serp_result_path("/serp/google/web_mode/task_post")
+    assert not client._is_web_mode_serp_result_path("/serp/google/web_mode/tasks_ready")
+
+    def make_web_mode_payload():
+        return {
+            "status_code": 20000,
+            "cost": 0.002,
+            "tasks": [{
+                "id": "wm-1",
+                "status_code": 20000,
+                "data": {"se_type": "web_mode", "keyword": "technical seo audit"},
+                "result": [{
+                    "keyword": "technical seo audit",
+                    "type": "web_mode",
+                    "items": [
+                        {
+                            "type": "organic",
+                            "rank_group": 1,
+                            "domain": "google.com",
+                            "url": "https://google.com/goto?url=opaque-wm-1",
+                            "breadcrumb": "https://www.semrush.com \u203a siteaudit",
+                            "website_name": "Semrush",
+                            "title": "Free SEO Checker",
+                        },
+                        {
+                            "type": "organic",
+                            "rank_group": 2,
+                            "domain": "google.com",
+                            "url": "https://google.com/goto?url=opaque-wm-2",
+                            "breadcrumb": None,
+                            "website_name": "YouTube",
+                            "title": "Technical SEO Walkthrough",
+                        },
+                    ],
+                }],
+            }],
+        }
+
+    _mock_transport(monkeypatch, responses=[make_web_mode_payload(), make_web_mode_payload()])
+
+    live_res = api_request(
+        "/serp/google/web_mode/live/advanced",
+        [{"keyword": "technical seo audit", "location_code": 2840, "language_code": "en"}],
+        confirm=True,
+        credentials=AUTH,
+        estimated_cost_usd=0.002,
+        max_cost_usd=0.002,
+    )
+    get_res = api_request("/serp/google/web_mode/task_get/advanced/wm-1", credentials=AUTH)
+
+    for env in (live_res, get_res):
+        block = env["tasks"][0]["result"][0]
+        items = block["items"]
+        assert items[0]["raw_domain"] == "google.com"
+        assert items[0]["domain"] == "www.semrush.com"
+        assert items[0]["resolved_domain"] == "semrush.com"
+        assert items[0]["goto_wrapped"] is True
+        assert items[1]["resolved_domain"] == "youtube.com"
+        assert items[1]["goto_wrapped"] is True
+        integrity = block["serp_integrity"]
+        assert integrity["organic_count"] == 2
+        assert integrity["goto_wrapped_count"] == 2
+        assert integrity["resolved_domain_count"] == 2
+        assert integrity["integrity"] == "unprotected"
+        assert integrity["verified"] is False
+        assert integrity["unverified"] is True
+
+
 # --- 3. Google SERP results_container (Shops is_store) Handling ----------------------------------
 
 def test_results_container_nested_organic_unmasking_site_keys_and_decoy_overlap():
