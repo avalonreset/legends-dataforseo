@@ -9,6 +9,8 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-ff0000?style=flat-square&labelColor=000000)](docs/INSTALL.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ff0000?style=flat-square&labelColor=000000)](LICENSE)
 
+[![CTO Legends Module](https://img.shields.io/badge/cto--legends-module%20spec%20%26%20handoff-ff0000?style=flat-square&labelColor=000000)](https://cto-legends.com/modules/legends-dataforseo) **Live module spec & agent handoff:** [cto-legends.com/modules/legends-dataforseo](https://cto-legends.com/modules/legends-dataforseo) | **Free AI readiness grader:** [cto-legends.com/grade](https://cto-legends.com/grade)
+
 Point a raw Python script or an ambient MCP wrapper at a search API and three things break silently: Google feeds automated requests synthetic decoy SERPs where the top ten barely resembles a real browser, organic URLs arrive wrapped in opaque `google.com/goto` redirect links, and an eight-megabyte JSON response floods your coding agent's context window on the very first turn.
 
 **The human is the controller. The agents do the operating.**
